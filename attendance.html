@@ -297,11 +297,26 @@
             }
         }
 
-        function getTodayShamsi() {
-            const parts = new Intl.DateTimeFormat('fa-IR-u-nu-latn', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Tehran' }).formatToParts(new Date());
+        function toShamsiDate(dateInput = new Date()) {
+            const dateObj = (dateInput instanceof Date) ? dateInput : new Date(dateInput);
+            const parts = new Intl.DateTimeFormat('fa-IR-u-nu-latn', { 
+                year: 'numeric', 
+                month: '2-digit', 
+                day: '2-digit', 
+                timeZone: 'Asia/Tehran' 
+            }).formatToParts(dateObj);
+            
             let y, m, d;
-            for (let p of parts) { if (p.type === 'year') y = p.value; if (p.type === 'month') m = p.value; if (p.type === 'day') d = p.value; }
-            return `${y}-${m}-${d}`; 
+            for (let p of parts) { 
+                if (p.type === 'year') y = p.value; 
+                if (p.type === 'month') m = p.value; 
+                if (p.type === 'day') d = p.value; 
+            }
+            return `${y}-${m}-${d}`;
+        }
+
+        function getTodayShamsi() {
+            return toShamsiDate(new Date());
         }
 
         // =======================
@@ -313,11 +328,13 @@
                 let todayShamsi = getTodayShamsi();
                 let todayMiladi = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Tehran' });
 
+                // ۱. اضافه شدن start_date به ستون‌های دریافتی
                 const { data: monthlySubs, error: subErr } = await supabaseClient
                     .from('pan_monthly_subs')
-                    .select('phone_number, plan_type, end_date')
+                    .select('phone_number, plan_type, start_date, end_date')
                     .eq('status', 'active')
-                    .gte('end_date', todayShamsi);
+                    .gte('end_date', todayShamsi)
+                    .order('start_date', { ascending: false }); // اولویت با جدیدترین قرارداد
                 if (subErr) throw subErr;
 
                 const { data: allDailyRes, error: dailyErr } = await supabaseClient
@@ -356,6 +373,23 @@
                     .order('entry_time', { ascending: true });
                 if (logErr) throw logErr;
 
+                // ۲. دریافت تاریخچه تردد ۴۵ روز اخیر فقط برای بچه‌های طرح دانش‌آموزی
+                const studentPlanPhones = monthlySubs
+                    ?.filter(m => m.plan_type === 'student_plan')
+                    .map(m => m.phone_number) || [];
+
+                let studentPlanHistoryLogs = [];
+                if (studentPlanPhones.length > 0) {
+                    const past45DaysIso = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString();
+                    const { data: histLogs, error: histErr } = await supabaseClient
+                        .from('attendance_logs')
+                        .select('student_nid, entry_time, exit_time')
+                        .in('student_nid', studentPlanPhones)
+                        .gte('entry_time', past45DaysIso);
+                    if (histErr) throw histErr;
+                    studentPlanHistoryLogs = histLogs || [];
+                }
+
                 allData = phonesArray.map(phone => {
                     let user = usersInfo.find(u => u.phone_number === phone) || {};
                     let monthlyData = monthlySubs.find(m => m.phone_number === phone);
@@ -365,11 +399,38 @@
                     let plan = '';
                     let planLabel = '';
                     let remainDaysText = '';
+                    let usedDays = 0;
 
                     if (monthlyData) {
                         plan = monthlyData.plan_type;
-                        planLabel = 'ماهانه';
+                        planLabel = plan === 'student_plan' ? 'دانش‌آموزی' : 'ماهانه';
                         remainDaysText = `انقضا: ${monthlyData.end_date.replace(/-/g, '/')}`;
+
+                        // ۳. محاسبه روزهای حضور معتبر از تاریخ شروع قرارداد فعلی (به ساعت تهران)
+                        if (plan === 'student_plan' && monthlyData.start_date) {
+                            const contractStart = monthlyData.start_date.replace(/\//g, '-');
+                            const contractEnd = monthlyData.end_date.replace(/\//g, '-');
+                            const userHist = studentPlanHistoryLogs.filter(l => l.student_nid === phone);
+
+                            // تجمیع مدت زمان حضور (به میلی‌ثانیه) برای هر روز شمسی تهران
+                            const dailyDurationMs = {};
+                            userHist.forEach(rec => {
+                                if (!rec.entry_time) return;
+                                const tehranDay = toShamsiDate(rec.entry_time);
+                                
+                                // فقط لاگ‌های مربوط به بازه قرارداد جدید محاسبه می‌شوند (با قرارداد جدید صفر می‌شود)
+                                if (tehranDay >= contractStart && tehranDay <= contractEnd) {
+                                    const startMs = new Date(rec.entry_time).getTime();
+                                    const endMs = rec.exit_time ? new Date(rec.exit_time).getTime() : Date.now();
+                                    const duration = Math.max(0, endMs - startMs);
+                                    dailyDurationMs[tehranDay] = (dailyDurationMs[tehranDay] || 0) + duration;
+                                }
+                            });
+
+                            // شمارش روزهایی که مجموع حضور در آن‌ها حداقل ۱ ساعت (3,600,000 میلی‌ثانیه) بوده است
+                            const ONE_HOUR_MS = 60 * 60 * 1000;
+                            usedDays = Object.values(dailyDurationMs).filter(ms => ms >= ONE_HOUR_MS).length;
+                        }
                     } else if (dailyData) {
                         plan = 'daily';
                         planLabel = 'روزانه';
@@ -382,6 +443,7 @@
                         planType: plan,
                         planLabel: planLabel,
                         remainingHtml: remainDaysText,
+                        usedDays: usedDays,
                         logs: studentLogs
                     };
                 });
@@ -450,10 +512,20 @@
                 let btnEntryState = isPresent ? 'disabled' : '';
                 let btnExitState = isPresent ? '' : 'disabled';
 
+                // ساخت بج شمارش روزهای طرح دانش‌آموزی
+                let studentQuotaHtml = '';
+                if (st.planType === 'student_plan') {
+                    const isLimitReached = st.usedDays >= 15;
+                    const qColor = isLimitReached ? 'var(--danger)' : 'var(--primary)';
+                    const qBg = isLimitReached ? 'rgba(239, 68, 68, 0.15)' : 'rgba(119, 187, 169, 0.15)';
+                    const qBorder = isLimitReached ? 'rgba(239, 68, 68, 0.4)' : 'rgba(119, 187, 169, 0.4)';
+                    studentQuotaHtml = `<span style="font-size: 11px; font-weight: bold; padding: 2px 8px; border-radius: 8px; margin-right: 6px; background: ${qBg}; color: ${qColor}; border: 1px solid ${qBorder};">${st.usedDays} از ۱۵ روز</span>`;
+                }
+
                 container.innerHTML += `
                     <div class="list-row">
                         <div class="col-info">
-                            <div class="student-name">${st.name}</div>
+                            <div class="student-name">${st.name} ${studentQuotaHtml}</div>
                             <div class="student-meta">
                                 <span class="hide-mobile">📱 ${st.nid}</span>
                                 <span class="badge ${badgeClass}">${st.planLabel}</span>
