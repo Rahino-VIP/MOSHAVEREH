@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مراقب هوشمند مطالعه | تشخیص صورت، دست و تخلفات</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Vazirmatn', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .mirror-video {
+      transform: scaleX(-1);
+    }
+    input[type="range"] {
+      accent-color: #22d3ee;
+    }
+    @keyframes alarmPulse {
+      0%, 100% { box-shadow: inset 0 0 0 4px rgba(244, 63, 94, 0.95), 0 0 28px rgba(244, 63, 94, 0.45); }
+      50% { box-shadow: inset 0 0 0 8px rgba(244, 63, 94, 0.4), 0 0 12px rgba(244, 63, 94, 0.15); }
+    }
+    .alarm-active {
+      animation: alarmPulse 0.9s infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-cyan-500/30">
+  <div class="max-w-7xl mx-auto px-4 py-5 sm:px-6 lg:px-8">
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-white leading-tight">مراقب هوشمند مطالعه</h1>
+          <p class="text-xs sm:text-sm text-slate-400">تشخیص زنده صورت، دست، گوشی موبایل، خروج از کادر، حواس‌پرتی و خواب‌آلودگی روی مرورگر</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div id="proctorStateBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-indigo-950/80 text-indigo-200 border border-indigo-500/40">
+          <span id="proctorStateDot" class="w-2 h-2 rounded-full bg-indigo-400"></span>
+          <span id="proctorStateText">مراقب آماده</span>
+        </div>
+        <div id="statusBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-800/90 text-slate-300 border border-slate-700">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="statusText">آماده به کار</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Error / Notice Banner -->
+    <div id="alertBanner" class="hidden mb-4 p-3.5 rounded-xl border text-sm flex items-start justify-between gap-3 bg-rose-950/60 border-rose-500/40 text-rose-200" role="alert">
+      <div class="flex items-start gap-2.5">
+        <svg class="w-5 h-5 text-rose-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.65 18.5h16.7a1 1 0 00.86-1.64l-7.5-13a1 1 0 00-1.72 0z" />
+        </svg>
+        <p id="alertMessage" class="leading-relaxed"></p>
+      </div>
+      <button id="dismissAlertBtn" type="button" class="text-rose-300 hover:text-white p-1 rounded-lg transition cursor-pointer" aria-label="بستن پیام">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Study Session Metrics Bar -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5">
+        <div class="text-xs text-slate-400 mb-1">زمان مطالعه مفید</div>
+        <div id="studyTimerDisplay" class="text-xl sm:text-2xl font-bold font-mono text-emerald-400" dir="ltr">00:00:00</div>
+      </div>
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5">
+        <div class="text-xs text-slate-400 mb-1">امتیاز تمرکز</div>
+        <div class="flex items-baseline gap-2">
+          <span id="focusScoreDisplay" class="text-xl sm:text-2xl font-bold font-mono text-cyan-400" dir="ltr">100%</span>
+          <span id="focusGradeLabel" class="text-[11px] px-2 py-0.5 rounded-md bg-emerald-950/70 text-emerald-300 border border-emerald-500/30">عالی</span>
+        </div>
+      </div>
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5">
+        <div class="text-xs text-slate-400 mb-1">تعداد تخلفات</div>
+        <div id="violationCountDisplay" class="text-xl sm:text-2xl font-bold font-mono text-rose-400" dir="ltr">0</div>
+      </div>
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 flex flex-col justify-between">
+        <div class="text-xs text-slate-400 mb-1">وضعیت فعلی مطالعه</div>
+        <div id="currentFocusState" class="text-sm font-semibold text-slate-200 truncate">در انتظار شروع دوربین</div>
+      </div>
+    </section>
+
+    <!-- Main Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Camera Viewport & Violation Log -->
+      <section class="lg:col-span-8 space-y-5">
+        <div id="viewportCard" class="bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl transition-shadow">
+          <div id="viewportFrame" class="relative w-full aspect-video bg-slate-950 overflow-hidden flex items-center justify-center">
+            <video id="webcam" class="w-full h-full object-cover hidden mirror-video" autoplay playsinline muted></video>
+            <canvas id="overlay" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+
+            <!-- Idle / Start Overlay -->
+            <div id="idleOverlay" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-slate-900/90 to-slate-950/95">
+              <div class="w-16 h-16 rounded-2xl bg-slate-800/90 border border-slate-700 flex items-center justify-center mb-4">
+                <svg class="w-8 h-8 text-cyan-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </div>
+              <h2 class="text-base sm:text-lg font-semibold text-white mb-1.5">مراقب مطالعه آماده شروع است</h2>
+              <p class="text-xs sm:text-sm text-slate-400 max-w-md mb-5 leading-relaxed">
+                با روشن کردن دوربین، مراقب به‌صورت خودکار حضور شما، استفاده از گوشی موبایل، نگاه به اطراف، خواب‌آلودگی و خروج از صفحه را پایش می‌کند.
+              </p>
+              <button id="startHeroBtn" type="button" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-sm transition shadow-lg shadow-cyan-500/25 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>شروع مراقبت و روشن کردن دوربین</span>
+              </button>
+            </div>
+
+            <!-- Loading Overlay -->
+            <div id="loadingOverlay" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-slate-950/85 backdrop-blur-sm">
+              <div class="w-10 h-10 border-4 border-cyan-500/30 border-t-cyan-400 rounded-full animate-spin mb-3"></div>
+              <p id="loadingText" class="text-sm font-medium text-cyan-200">در حال بارگذاری مدل‌های هوشمند مراقب...</p>
+              <p class="text-xs text-slate-400 mt-1">مدل‌های صورت، دست و تشخیص گوشی موبایل در اولین اجرا بارگذاری می‌شوند</p>
+            </div>
+
+            <!-- Active Violation Warning Banner inside Viewport -->
+            <div id="violationOverlay" class="hidden absolute bottom-4 right-4 left-4 z-20 flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-rose-600/95 text-white shadow-xl border border-rose-300/50 backdrop-blur-sm">
+              <div class="flex items-center gap-2.5">
+                <svg class="w-6 h-6 shrink-0 animate-bounce" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.65 18.5h16.7a1 1 0 00.86-1.64l-7.5-13a1 1 0 00-1.72 0z" />
+                </svg>
+                <div>
+                  <div id="violationOverlayTitle" class="text-sm font-bold leading-snug">هشدار تخلف از مطالعه!</div>
+                  <div id="violationOverlayDesc" class="text-xs text-rose-100">لطفاً به مطالعه برگردید.</div>
+                </div>
+              </div>
+              <span id="violationTimerChip" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-rose-950/60 border border-rose-300/30 shrink-0" dir="ltr">0s</span>
+            </div>
+
+            <!-- Authorized Break Banner inside Viewport -->
+            <div id="breakOverlay" class="hidden absolute inset-0 z-10 flex flex-col items-center justify-center p-6 text-center bg-slate-950/75 backdrop-blur-sm">
+              <div class="px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-semibold mb-3">استراحت مجاز فعال است</div>
+              <div id="breakCountdownDisplay" class="text-4xl font-bold font-mono text-white mb-2" dir="ltr">05:00</div>
+              <p class="text-xs sm:text-sm text-slate-300 mb-4">تا پایان زمان استراحت، خروج از کادر به عنوان تخلف ثبت نمی‌شود.</p>
+              <button id="endBreakOverlayBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition cursor-pointer">
+                بازگشت به مطالعه
+              </button>
+            </div>
+
+            <!-- Live HUD pills inside viewport -->
+            <div id="liveHud" class="hidden absolute top-3 right-3 left-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-950/75 border border-cyan-500/40 text-cyan-300 text-xs font-medium backdrop-blur-sm">
+                  صورت: <strong id="hudFaces" class="text-white">0</strong>
+                </span>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-950/75 border border-amber-500/40 text-amber-300 text-xs font-medium backdrop-blur-sm">
+                  دست: <strong id="hudHands" class="text-white">0</strong>
+                </span>
+                <span id="hudPhonePill" class="hidden px-2.5 py-1 rounded-lg bg-rose-950/90 border border-rose-400 text-rose-200 text-xs font-bold backdrop-blur-sm">
+                  گوشی شناسایی شد!
+                </span>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-950/75 border border-slate-700 text-slate-300 text-xs font-mono backdrop-blur-sm" dir="ltr">
+                <span id="hudFps">0</span> FPS
+              </span>
+            </div>
+          </div>
+
+          <!-- Viewport Action Bar -->
+          <div class="p-3.5 sm:p-4 bg-slate-900 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="toggleCameraBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-sm transition cursor-pointer">
+                <span id="toggleCameraLabel">روشن کردن دوربین</span>
+              </button>
+              <button id="breakBtn" type="button" disabled class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-40 disabled:cursor-not-allowed text-amber-300 text-sm font-medium border border-amber-500/40 transition cursor-pointer">
+                <span id="breakBtnLabel">اجازه استراحت (۵ دقیقه)</span>
+              </button>
+              <button id="switchCameraBtn" type="button" disabled class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 text-sm font-medium border border-slate-700 transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span>تغییر دوربین</span>
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="resetSessionBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium border border-slate-700 transition cursor-pointer">
+                <span>ریست جلسه</span>
+              </button>
+              <button id="snapshotBtn" type="button" disabled class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 text-sm font-medium border border-slate-700 transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                <span>ذخیره عکس</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Violation Log Panel -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-semibold text-white">گزارش تخلفات و حواس‌پرتی‌ها</h2>
+              <p class="text-xs text-slate-400">تمام موارد تخطی از مطالعه با زمان دقیق در اینجا ثبت می‌شوند</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="exportLogBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition cursor-pointer">
+                دانلود گزارش
+              </button>
+              <button id="clearLogBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-950/70 text-slate-300 hover:text-rose-200 text-xs font-medium border border-slate-700 transition cursor-pointer">
+                پاک کردن
+              </button>
+            </div>
+          </div>
+          <div id="violationLogList" class="space-y-2 max-h-56 overflow-y-auto pr-1 text-xs">
+            <div class="text-slate-500 py-5 text-center border border-dashed border-slate-800 rounded-xl">
+              هنوز هیچ تخلفی ثبت نشده است. با تمرکز ادامه دهید!
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Side Controls & Stats -->
+      <aside class="lg:col-span-4 space-y-4">
+        <!-- Proctor Rules Panel -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-white">قوانین مراقب مطالعه</h2>
+            <label class="inline-flex items-center gap-2 text-xs text-cyan-300 font-medium cursor-pointer select-none">
+              <span>فعال</span>
+              <input id="toggleProctor" type="checkbox" checked class="w-4 h-4 rounded accent-cyan-400 cursor-pointer" />
+            </label>
+          </div>
+
+          <div id="proctorRulesGroup" class="space-y-2.5 pt-1">
+            <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
+              <div>
+                <div class="text-xs sm:text-sm font-medium text-slate-200">تشخیص گوشی موبایل</div>
+                <div class="text-[11px] text-slate-400">هشدار فوری در صورت در دست گرفتن گوشی</div>
+              </div>
+              <input id="rulePhone" type="checkbox" checked class="w-4 h-4 rounded accent-rose-400 cursor-pointer" />
+            </label>
+
+            <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
+              <div>
+                <div class="text-xs sm:text-sm font-medium text-slate-200">کنترل خروج از کادر</div>
+                <div class="text-[11px] text-slate-400">هشدار هنگام ترک میز بدون اجازه استراحت</div>
+              </div>
+              <input id="ruleAbsence" type="checkbox" checked class="w-4 h-4 rounded accent-rose-400 cursor-pointer" />
+            </label>
+
+            <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
+              <div>
+                <div class="text-xs sm:text-sm font-medium text-slate-200">تشخیص نگاه به اطراف</div>
+                <div class="text-[11px] text-slate-400">هشدار چرخاندن طولانی سر به چپ یا راست</div>
+              </div>
+              <input id="ruleLookAway" type="checkbox" checked class="w-4 h-4 rounded accent-amber-400 cursor-pointer" />
+            </label>
+
+            <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
+              <div>
+                <div class="text-xs sm:text-sm font-medium text-slate-200">تشخیص خواب‌آلودگی</div>
+                <div class="text-[11px] text-slate-400">هشدار بسته ماندن چشم‌ها بیش از حد مجاز</div>
+              </div>
+              <input id="ruleDrowsy" type="checkbox" checked class="w-4 h-4 rounded accent-amber-400 cursor-pointer" />
+            </label>
+
+            <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
+              <div>
+                <div class="text-xs sm:text-sm font-medium text-slate-200">هشدار نفر اضافه در کادر</div>
+                <div class="text-[11px] text-slate-400">ثبت تخلف هنگام حضور بیش از یک نفر</div>
+              </div>
+              <input id="ruleMultiFace" type="checkbox" checked class="w-4 h-4 rounded accent-amber-400 cursor-pointer" />
+            </label>
+
+            <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
+              <div>
+                <div class="text-xs sm:text-sm font-medium text-slate-200">کنترل خروج از صفحه</div>
+                <div class="text-[11px] text-slate-400">ثبت تخلف هنگام رفتن به تب یا برنامه دیگر</div>
+              </div>
+              <input id="ruleTabSwitch" type="checkbox" checked class="w-4 h-4 rounded accent-amber-400 cursor-pointer" />
+            </label>
+
+            <label class="flex items-center justify-between gap-3 cursor-pointer select-none pt-1 border-t border-slate-800">
+              <div>
+                <div class="text-xs sm:text-sm font-medium text-slate-200">صدای هشدار (آلارم)</div>
+                <div class="text-[11px] text-slate-400">پخش بوق هشدار هنگام ثبت تخلف</div>
+              </div>
+              <input id="toggleSound" type="checkbox" checked class="w-4 h-4 rounded accent-cyan-400 cursor-pointer" />
+            </label>
+
+            <div class="pt-1">
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="text-slate-300 font-medium">مهلت قبل از هشدار</span>
+                <span id="graceValue" class="font-mono text-cyan-300" dir="ltr">3s</span>
+              </div>
+              <input id="graceSlider" type="range" min="1" max="10" step="1" value="3" class="w-full cursor-pointer" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Detection Summary -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+          <h2 class="text-sm font-semibold text-white mb-3 flex items-center justify-between">
+            <span>آمار لحظه‌ای تشخیص</span>
+            <span id="delegateBadge" class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-800 text-slate-400" dir="ltr">--</span>
+          </h2>
+          <div class="grid grid-cols-2 gap-3 mb-3">
+            <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
+              <div class="text-xs text-slate-400 mb-1">صورت شناسایی‌شده</div>
+              <div id="statFaces" class="text-2xl font-bold text-cyan-400">0</div>
+            </div>
+            <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
+              <div class="text-xs text-slate-400 mb-1">دست شناسایی‌شده</div>
+              <div id="statHands" class="text-2xl font-bold text-amber-400">0</div>
+            </div>
+          </div>
+          <div id="handsDetailList" class="text-xs text-slate-400 bg-slate-950/50 border border-slate-800/80 rounded-xl p-2.5 min-h-[42px] flex flex-wrap items-center gap-1.5">
+            <span>هنوز دستی شناسایی نشده است.</span>
+          </div>
+        </div>
+
+        <!-- Camera & Display Controls -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <h2 class="text-sm font-semibold text-white">تنظیمات نمایش و دوربین</h2>
+
+          <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
+            <span class="text-xs sm:text-sm font-medium text-slate-200">تشخیص صورت</span>
+            <input id="toggleFace" type="checkbox" checked class="w-4 h-4 rounded accent-cyan-400 cursor-pointer" />
+          </label>
+
+          <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
+            <span class="text-xs sm:text-sm font-medium text-slate-200">تشخیص دست‌ها</span>
+            <input id="toggleHand" type="checkbox" checked class="w-4 h-4 rounded accent-amber-400 cursor-pointer" />
+          </label>
+
+          <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
+            <span class="text-xs sm:text-sm font-medium text-slate-200">نمایش مش کامل صورت</span>
+            <input id="toggleMesh" type="checkbox" checked class="w-4 h-4 rounded accent-cyan-400 cursor-pointer" />
+          </label>
+
+          <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
+            <span class="text-xs sm:text-sm font-medium text-slate-200">نمای آینه‌ای</span>
+            <input id="toggleMirror" type="checkbox" checked class="w-4 h-4 rounded accent-cyan-400 cursor-pointer" />
+          </label>
+
+          <div class="pt-2 border-t border-slate-800">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium">حساسیت تشخیص مدل</span>
+              <span id="confidenceValue" class="font-mono text-cyan-300" dir="ltr">50%</span>
+            </div>
+            <input id="confidenceSlider" type="range" min="20" max="90" step="5" value="50" class="w-full cursor-pointer" />
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-3.5 text-xs text-slate-400 space-y-1.5">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block"></span>
+            <span>فیروزه‌ای: کادر و نقاط صورت</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+            <span>زرد / بنفش: اسکلت دست راست و چپ</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>
+            <span>قرمز: گوشی موبایل یا هشدار تخلف</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script type="module">
+    const VISION_BUNDLE_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+    const VISION_WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
+    const FACE_MODEL_URL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+    const HAND_MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+    const OBJECT_MODEL_URL = "https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite";
+
+    const HAND_CONNECTIONS = [
+      [0, 1], [1, 2], [2, 3], [3, 4],
+      [0, 5], [5, 6], [6, 7], [7, 8],
+      [5, 9], [9, 10], [10, 11], [11, 12],
+      [9, 13], [13, 14], [14, 15], [15, 16],
+      [13, 17], [17, 18], [18, 19], [19, 20],
+      [0, 17]
+    ];
+
+    // DOM Elements
+    const video = document.getElementById("webcam");
+    const canvas = document.getElementById("overlay");
+    const ctx = canvas.getContext("2d");
+
+    const viewportFrame = document.getElementById("viewportFrame");
+    const idleOverlay = document.getElementById("idleOverlay");
+    const loadingOverlay = document.getElementById("loadingOverlay");
+    const loadingText = document.getElementById("loadingText");
+    const liveHud = document.getElementById("liveHud");
+    const violationOverlay = document.getElementById("violationOverlay");
+    const violationOverlayTitle = document.getElementById("violationOverlayTitle");
+    const violationOverlayDesc = document.getElementById("violationOverlayDesc");
+    const violationTimerChip = document.getElementById("violationTimerChip");
+    const breakOverlay = document.getElementById("breakOverlay");
+    const breakCountdownDisplay = document.getElementById("breakCountdownDisplay");
+    const endBreakOverlayBtn = document.getElementById("endBreakOverlayBtn");
+
+    const statusBadge = document.getElementById("statusBadge");
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+    const proctorStateBadge = document.getElementById("proctorStateBadge");
+    const proctorStateDot = document.getElementById("proctorStateDot");
+    const proctorStateText = document.getElementById("proctorStateText");
+    const delegateBadge = document.getElementById("delegateBadge");
+
+    const alertBanner = document.getElementById("alertBanner");
+    const alertMessage = document.getElementById("alertMessage");
+    const dismissAlertBtn = document.getElementById("dismissAlertBtn");
+
+    const startHeroBtn = document.getElementById("startHeroBtn");
+    const toggleCameraBtn = document.getElementById("toggleCameraBtn");
+    const toggleCameraLabel = document.getElementById("toggleCameraLabel");
+    const breakBtn = document.getElementById("breakBtn");
+    const breakBtnLabel = document.getElementById("breakBtnLabel");
+    const switchCameraBtn = document.getElementById("switchCameraBtn");
+    const resetSessionBtn = document.getElementById("resetSessionBtn");
+    const snapshotBtn = document.getElementById("snapshotBtn");
+
+    const toggleFace = document.getElementById("toggleFace");
+    const toggleHand = document.getElementById("toggleHand");
+    const toggleMesh = document.getElementById("toggleMesh");
+    const toggleMirror = document.getElementById("toggleMirror");
+    const confidenceSlider = document.getElementById("confidenceSlider");
+    const confidenceValue = document.getElementById("confidenceValue");
+
+    const toggleProctor = document.getElementById("toggleProctor");
+    const proctorRulesGroup = document.getElementById("proctorRulesGroup");
+    const rulePhone = document.getElementById("rulePhone");
+    const ruleAbsence = document.getElementById("ruleAbsence");
+    const ruleLookAway = document.getElementById("ruleLookAway");
+    const ruleDrowsy = document.getElementById("ruleDrowsy");
+    const ruleMultiFace = document.getElementById("ruleMultiFace");
+    const ruleTabSwitch = document.getElementById("ruleTabSwitch");
+    const toggleSound = document.getElementById("toggleSound");
+    const graceSlider = document.getElementById("graceSlider");
+    const graceValue = document.getElementById("graceValue");
+
+    const hudFaces = document.getElementById("hudFaces");
+    const hudHands = document.getElementById("hudHands");
+    const hudPhonePill = document.getElementById("hudPhonePill");
+    const hudFps = document.getElementById("hudFps");
+    const statFaces = document.getElementById("statFaces");
+    const statHands = document.getElementById("statHands");
+    const handsDetailList = document.getElementById("handsDetailList");
+
+    const studyTimerDisplay = document.getElementById("studyTimerDisplay");
+    const focusScoreDisplay = document.getElementById("focusScoreDisplay");
+    const focusGradeLabel = document.getElementById("focusGradeLabel");
+    const violationCountDisplay = document.getElementById("violationCountDisplay");
+    const currentFocusState = document.getElementById("currentFocusState");
+    const violationLogList = document.getElementById("violationLogList");
+    const exportLogBtn = document.getElementById("exportLogBtn");
+    const clearLogBtn = document.getElementById("clearLogBtn");
+
+    // Application State
+    const state = {
+      running: false,
+      loading: false,
+      facingMode: "user",
+      stream: null,
+      rafId: null,
+      lastVideoTime: -1,
+      lastTimestampMs: 0,
+      lastObjectDetectMs: 0,
+      cachedPhones: [],
+      fpsFrames: 0,
+      fpsLastCheck: performance.now(),
+
+      detectFace: true,
+      detectHand: true,
+      showMesh: true,
+      mirror: true,
+      confidence: 0.5,
+
+      proctorEnabled: true,
+      rules: {
+        phone: true,
+        absence: true,
+        lookAway: true,
+        drowsy: true,
+        multiFace: true,
+        tabSwitch: true
+      },
+      soundEnabled: true,
+      graceSeconds: 3,
+
+      // Break state
+      onBreak: false,
+      breakRemainingSec: 0,
+      breakIntervalId: null,
+
+      // Session telemetry
+      sessionTimerId: null,
+      focusedSeconds: 0,
+      distractedSeconds: 0,
+      violations: [],
+
+      // Active condition timers (ms start time or null)
+      condStart: {
+        phone: null,
+        absence: null,
+        lookAway: null,
+        drowsy: null,
+        multiFace: null
+      },
+      loggedActive: {
+        phone: false,
+        absence: false,
+        lookAway: false,
+        drowsy: false,
+        multiFace: false
+      },
+      activeViolationKey: null,
+      lastBeepMs: 0,
+      audioCtx: null,
+
+      visionLib: null,
+      faceLandmarker: null,
+      handLandmarker: null,
+      objectDetector: null,
+      activeDelegate: "--"
+    };
+
+    const VIOLATION_META = {
+      phone: {
+        title: "استفاده از گوشی موبایل!",
+        desc: "گوشی موبایل در کادر شناسایی شد. لطفاً گوشی را کنار بگذارید.",
+        badge: "گوشی موبایل",
+        color: "text-rose-300 bg-rose-950/70 border-rose-500/40"
+      },
+      absence: {
+        title: "خروج بدون اجازه از کادر!",
+        desc: "صورت شما در تصویر دیده نمی‌شود. برای ترک میز از دکمه اجازه استراحت استفاده کنید.",
+        badge: "خروج از کادر",
+        color: "text-rose-300 bg-rose-950/70 border-rose-500/40"
+      },
+      lookAway: {
+        title: "حواس‌پرتی و نگاه به اطراف!",
+        desc: "سر شما بیش از حد مجاز از مسیر مطالعه منحرف شده است.",
+        badge: "نگاه به اطراف",
+        color: "text-amber-300 bg-amber-950/70 border-amber-500/40"
+      },
+      drowsy: {
+        title: "هشدار خواب‌آلودگی!",
+        desc: "چشم‌های شما بسته مانده است. کمی آب بنوشید یا استراحت مجاز بگیرید.",
+        badge: "خواب‌آلودگی",
+        color: "text-amber-300 bg-amber-950/70 border-amber-500/40"
+      },
+      multiFace: {
+        title: "حضور فرد دیگر در کادر!",
+        desc: "بیش از یک صورت در کادر دیده می‌شود؛ ممکن است تمرکز مطالعه به هم بخورد.",
+        badge: "نفر اضافه",
+        color: "text-violet-300 bg-violet-950/70 border-violet-500/40"
+      },
+      tabSwitch: {
+        title: "خروج از صفحه مطالعه!",
+        desc: "شما از پنجره یا تب مطالعه خارج شدید.",
+        badge: "خروج از صفحه",
+        color: "text-orange-300 bg-orange-950/70 border-orange-500/40"
+      }
+    };
+
+    function ensureAudioContext() {
+      if (!state.audioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          state.audioCtx = new AudioCtx();
+        }
+      }
+      if (state.audioCtx && state.audioCtx.state === "suspended") {
+        state.audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playWarningBeep(urgent = false) {
+      if (!state.soundEnabled) return;
+      const now = performance.now();
+      if (now - state.lastBeepMs < 2400) return;
+      state.lastBeepMs = now;
+
+      try {
+        ensureAudioContext();
+        if (!state.audioCtx) return;
+
+        const playTone = (freq, startOffset, duration) => {
+          const osc = state.audioCtx.createOscillator();
+          const gain = state.audioCtx.createGain();
+          osc.type = urgent ? "sawtooth" : "sine";
+          osc.frequency.setValueAtTime(freq, state.audioCtx.currentTime + startOffset);
+          gain.gain.setValueAtTime(0.001, state.audioCtx.currentTime + startOffset);
+          gain.gain.exponentialRampToValueAtTime(0.14, state.audioCtx.currentTime + startOffset + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, state.audioCtx.currentTime + startOffset + duration);
+          osc.connect(gain);
+          gain.connect(state.audioCtx.destination);
+          osc.start(state.audioCtx.currentTime + startOffset);
+          osc.stop(state.audioCtx.currentTime + startOffset + duration + 0.02);
+        };
+
+        playTone(urgent ? 880 : 660, 0, 0.16);
+        playTone(urgent ? 720 : 520, 0.2, 0.2);
+      } catch (e) {
+        // Ignore audio errors if blocked by browser autoplay policy
+      }
+    }
+
+    function formatClock(totalSeconds) {
+      const h = Math.floor(totalSeconds / 3600);
+      const m = Math.floor((totalSeconds % 3600) / 60);
+      const s = totalSeconds % 60;
+      return [h, m, s].map((v) => String(v).padStart(2, "0")).join(":");
+    }
+
+    function formatMinSec(totalSeconds) {
+      const m = Math.floor(totalSeconds / 60);
+      const s = totalSeconds % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function updateSessionUI() {
+      studyTimerDisplay.textContent = formatClock(state.focusedSeconds);
+      violationCountDisplay.textContent = String(state.violations.length);
+
+      const total = state.focusedSeconds + state.distractedSeconds;
+      const score = total > 0
+        ? Math.max(0, Math.round((state.focusedSeconds / total) * 100) - Math.min(20, state.violations.length * 2))
+        : 100;
+
+      focusScoreDisplay.textContent = `${score}%`;
+      if (score >= 85) {
+        focusGradeLabel.textContent = "عالی";
+        focusGradeLabel.className = "text-[11px] px-2 py-0.5 rounded-md bg-emerald-950/70 text-emerald-300 border border-emerald-500/30";
+      } else if (score >= 60) {
+        focusGradeLabel.textContent = "متوسط";
+        focusGradeLabel.className = "text-[11px] px-2 py-0.5 rounded-md bg-amber-950/70 text-amber-300 border border-amber-500/30";
+      } else {
+        focusGradeLabel.textContent = "نیاز به تمرکز";
+        focusGradeLabel.className = "text-[11px] px-2 py-0.5 rounded-md bg-rose-950/70 text-rose-300 border border-rose-500/30";
+      }
+    }
+
+    function renderViolationLog() {
+      if (state.violations.length === 0) {
+        violationLogList.innerHTML = `<div class="text-slate-500 py-5 text-center border border-dashed border-slate-800 rounded-xl">هنوز هیچ تخلفی ثبت نشده است. با تمرکز ادامه دهید!</div>`;
+        return;
+      }
+
+      violationLogList.innerHTML = state.violations
+        .map((item) => {
+          const meta = VIOLATION_META[item.type] || VIOLATION_META.absence;
+          return `
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-950/70 border border-slate-800/90">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="px-2 py-0.5 rounded-md border text-[11px] font-medium shrink-0 ${meta.color}">${meta.badge}</span>
+                <span class="text-slate-200 truncate">${item.detail}</span>
+              </div>
+              <span class="text-slate-400 font-mono text-[11px] shrink-0" dir="ltr">${item.time}</span>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function recordViolation(type, detail) {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString("fa-IR", { hour12: false });
+      state.violations.unshift({
+        type,
+        detail,
+        time: timeStr
+      });
+      if (state.violations.length > 80) {
+        state.violations.pop();
+      }
+      renderViolationLog();
+      updateSessionUI();
+    }
+
+    function setProctorBadge(mode, text) {
+      proctorStateText.textContent = text;
+      proctorStateDot.className = "w-2 h-2 rounded-full";
+      proctorStateBadge.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border";
+
+      if (mode === "ok") {
+        proctorStateDot.classList.add("bg-emerald-400", "animate-pulse");
+        proctorStateBadge.classList.add("bg-emerald-950/70", "text-emerald-300", "border-emerald-500/40");
+      } else if (mode === "alarm") {
+        proctorStateDot.classList.add("bg-rose-400", "animate-ping");
+        proctorStateBadge.classList.add("bg-rose-950/80", "text-rose-200", "border-rose-500/60");
+      } else if (mode === "break") {
+        proctorStateDot.classList.add("bg-amber-400");
+        proctorStateBadge.classList.add("bg-amber-950/70", "text-amber-300", "border-amber-500/40");
+      } else {
+        proctorStateDot.classList.add("bg-indigo-400");
+        proctorStateBadge.classList.add("bg-indigo-950/80", "text-indigo-200", "border-indigo-500/40");
+      }
+    }
+
+    function setStatus(type, text) {
+      statusText.textContent = text;
+      statusDot.className = "w-2 h-2 rounded-full";
+      statusBadge.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border";
+
+      if (type === "active") {
+        statusDot.classList.add("bg-emerald-400", "animate-pulse");
+        statusBadge.classList.add("bg-emerald-950/70", "text-emerald-300", "border-emerald-500/40");
+      } else if (type === "loading") {
+        statusDot.classList.add("bg-cyan-400", "animate-pulse");
+        statusBadge.classList.add("bg-cyan-950/70", "text-cyan-200", "border-cyan-500/40");
+      } else if (type === "error") {
+        statusDot.classList.add("bg-rose-400");
+        statusBadge.classList.add("bg-rose-950/70", "text-rose-200", "border-rose-500/40");
+      } else {
+        statusDot.classList.add("bg-slate-400");
+        statusBadge.classList.add("bg-slate-800/90", "text-slate-300", "border-slate-700");
+      }
+    }
+
+    function showAlert(msg) {
+      alertMessage.textContent = msg;
+      alertBanner.classList.remove("hidden");
+    }
+
+    function hideAlert() {
+      alertBanner.classList.add("hidden");
+    }
+
+    function applyMirrorClass() {
+      if (state.mirror) {
+        video.classList.add("mirror-video");
+      } else {
+        video.classList.remove("mirror-video");
+      }
+    }
+
+    function clearViolationUI() {
+      state.activeViolationKey = null;
+      violationOverlay.classList.add("hidden");
+      viewportFrame.classList.remove("alarm-active");
+    }
+
+    function resetConditionTimers() {
+      Object.keys(state.condStart).forEach((k) => {
+        state.condStart[k] = null;
+        state.loggedActive[k] = false;
+      });
+      clearViolationUI();
+    }
+
+    function startBreak() {
+      if (!state.running || state.onBreak) return;
+      state.onBreak = true;
+      state.breakRemainingSec = 5 * 60;
+      resetConditionTimers();
+      breakCountdownDisplay.textContent = formatMinSec(state.breakRemainingSec);
+      breakOverlay.classList.remove("hidden");
+      breakBtnLabel.textContent = "پایان استراحت";
+      setProctorBadge("break", "استراحت مجاز");
+      currentFocusState.textContent = "در حال استراحت مجاز";
+
+      if (state.breakIntervalId) clearInterval(state.breakIntervalId);
+      state.breakIntervalId = setInterval(() => {
+        state.breakRemainingSec -= 1;
+        breakCountdownDisplay.textContent = formatMinSec(Math.max(0, state.breakRemainingSec));
+        if (state.breakRemainingSec <= 0) {
+          endBreak();
+        }
+      }, 1000);
+    }
+
+    function endBreak() {
+      state.onBreak = false;
+      if (state.breakIntervalId) {
+        clearInterval(state.breakIntervalId);
+        state.breakIntervalId = null;
+      }
+      breakOverlay.classList.add("hidden");
+      breakBtnLabel.textContent = "اجازه استراحت (۵ دقیقه)";
+      resetConditionTimers();
+      if (state.running && state.proctorEnabled) {
+        setProctorBadge("ok", "در حال مراقبت");
+        currentFocusState.textContent = "متمرکز بر مطالعه";
+      }
+    }
+
+    function startSessionTimer() {
+      if (state.sessionTimerId) clearInterval(state.sessionTimerId);
+      state.sessionTimerId = setInterval(() => {
+        if (!state.running || state.onBreak) return;
+        if (state.proctorEnabled && state.activeViolationKey) {
+          state.distractedSeconds += 1;
+        } else {
+          state.focusedSeconds += 1;
+        }
+        updateSessionUI();
+      }, 1000);
+    }
+
+    function stopSessionTimer() {
+      if (state.sessionTimerId) {
+        clearInterval(state.sessionTimerId);
+        state.sessionTimerId = null;
+      }
+    }
+
+    async function initModels() {
+      if (state.faceLandmarker && state.handLandmarker && state.objectDetector) {
+        return;
+      }
+
+      loadingText.textContent = "در حال دریافت کتابخانه MediaPipe...";
+      const visionModule = await import(VISION_BUNDLE_URL);
+      state.visionLib = visionModule;
+      const { FilesetResolver, FaceLandmarker, HandLandmarker, ObjectDetector } = visionModule;
+
+      loadingText.textContent = "در حال آماده‌سازی موتور پردازش تصویر...";
+      const filesetResolver = await FilesetResolver.forVisionTasks(VISION_WASM_URL);
+
+      const createTasks = async (delegate) => {
+        loadingText.textContent = "در حال بارگذاری مدل تشخیص صورت و خواب‌آلودگی...";
+        const face = await FaceLandmarker.createFromOptions(filesetResolver, {
+          baseOptions: { modelAssetPath: FACE_MODEL_URL, delegate },
+          runningMode: "VIDEO",
+          numFaces: 3,
+          outputFaceBlendshapes: true,
+          minFaceDetectionConfidence: state.confidence,
+          minFacePresenceConfidence: state.confidence,
+          minTrackingConfidence: state.confidence
+        });
+
+        loadingText.textContent = "در حال بارگذاری مدل تشخیص دست...";
+        const hand = await HandLandmarker.createFromOptions(filesetResolver, {
+          baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate },
+          runningMode: "VIDEO",
+          numHands: 4,
+          minHandDetectionConfidence: state.confidence,
+          minHandPresenceConfidence: state.confidence,
+          minTrackingConfidence: state.confidence
+        });
+
+        loadingText.textContent = "در حال بارگذاری مدل تشخیص گوشی موبایل...";
+        const obj = await ObjectDetector.createFromOptions(filesetResolver, {
+          baseOptions: { modelAssetPath: OBJECT_MODEL_URL, delegate },
+          runningMode: "VIDEO",
+          scoreThreshold: Math.max(0.3, state.confidence - 0.1),
+          maxResults: 3,
+          categoryAllowlist: ["cell phone"]
+        });
+
+        return { face, hand, obj };
+      };
+
+      try {
+        const tasks = await createTasks("GPU");
+        state.faceLandmarker = tasks.face;
+        state.handLandmarker = tasks.hand;
+        state.objectDetector = tasks.obj;
+        state.activeDelegate = "GPU";
+      } catch (gpuError) {
+        const tasks = await createTasks("CPU");
+        state.faceLandmarker = tasks.face;
+        state.handLandmarker = tasks.hand;
+        state.objectDetector = tasks.obj;
+        state.activeDelegate = "CPU";
+      }
+
+      delegateBadge.textContent = state.activeDelegate;
+    }
+
+    async function updateModelConfidence() {
+      const c = state.confidence;
+      try {
+        if (state.faceLandmarker) {
+          await state.faceLandmarker.setOptions({
+            minFaceDetectionConfidence: c,
+            minFacePresenceConfidence: c,
+            minTrackingConfidence: c
+          });
+        }
+        if (state.handLandmarker) {
+          await state.handLandmarker.setOptions({
+            minHandDetectionConfidence: c,
+            minHandPresenceConfidence: c,
+            minTrackingConfidence: c
+          });
+        }
+        if (state.objectDetector) {
+          await state.objectDetector.setOptions({
+            scoreThreshold: Math.max(0.25, c - 0.1)
+          });
+        }
+      } catch (err) {
+        // Ignore transient option updates while stopping
+      }
+    }
+
+    async function startCamera() {
+      if (state.loading) return;
+      ensureAudioContext();
+      hideAlert();
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setStatus("error", "عدم پشتیبانی مرورگر");
+        showAlert("مرورگر شما از دسترسی به دوربین (getUserMedia) پشتیبانی نمی‌کند یا صفحه در محیط امن (HTTPS) باز نشده است.");
+        return;
+      }
+
+      state.loading = true;
+      setStatus("loading", "در حال راه‌اندازی...");
+      idleOverlay.classList.add("hidden");
+      loadingOverlay.classList.remove("hidden");
+      toggleCameraBtn.disabled = true;
+
+      try {
+        await initModels();
+
+        loadingText.textContent = "در حال اتصال به دوربین دستگاه...";
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: state.facingMode,
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        });
+
+        state.stream = stream;
+        video.srcObject = stream;
+        await video.play();
+
+        canvas.width = video.videoWidth || 1280;
+        canvas.height = video.videoHeight || 720;
+
+        video.classList.remove("hidden");
+        loadingOverlay.classList.add("hidden");
+        liveHud.classList.remove("hidden");
+        applyMirrorClass();
+
+        state.running = true;
+        state.lastVideoTime = -1;
+        state.cachedPhones = [];
+        state.fpsFrames = 0;
+        state.fpsLastCheck = performance.now();
+        resetConditionTimers();
+
+        toggleCameraBtn.disabled = false;
+        toggleCameraBtn.classList.remove("bg-cyan-500", "hover:bg-cyan-400", "text-slate-950");
+        toggleCameraBtn.classList.add("bg-rose-600", "hover:bg-rose-500", "text-white");
+        toggleCameraLabel.textContent = "توقف دوربین";
+        breakBtn.disabled = false;
+        switchCameraBtn.disabled = false;
+        snapshotBtn.disabled = false;
+        setStatus("active", "دوربین فعال");
+        setProctorBadge(state.proctorEnabled ? "ok" : "idle", state.proctorEnabled ? "در حال مراقبت" : "مراقب غیرفعال");
+        currentFocusState.textContent = state.proctorEnabled ? "متمرکز بر مطالعه" : "حالت نمایش آزاد";
+
+        startSessionTimer();
+
+        if (state.rafId) {
+          cancelAnimationFrame(state.rafId);
+        }
+        state.rafId = requestAnimationFrame(detectLoop);
+      } catch (err) {
+        stopCamera(false);
+        setStatus("error", "خطا در راه‌اندازی");
+        if (err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError")) {
+          showAlert("دسترسی به دوربین رد شد. لطفاً از تنظیمات مرورگر اجازه استفاده از دوربین را بدهید و دوباره تلاش کنید.");
+        } else if (err && err.name === "NotFoundError") {
+          showAlert("هیچ دوربینی روی این دستگاه پیدا نشد.");
+        } else {
+          showAlert("اتصال به دوربین یا بارگذاری مدل‌ها با خطا روبه‌رو شد. لطفاً اتصال اینترنت و دسترسی دوربین را بررسی کنید.");
+        }
+      } finally {
+        state.loading = false;
+        toggleCameraBtn.disabled = false;
+      }
+    }
+
+    function stopCamera(resetStatus = true) {
+      state.running = false;
+      stopSessionTimer();
+      endBreak();
+      resetConditionTimers();
+
+      if (state.rafId) {
+        cancelAnimationFrame(state.rafId);
+        state.rafId = null;
+      }
+      if (state.stream) {
+        state.stream.getTracks().forEach((track) => track.stop());
+        state.stream = null;
+      }
+      video.srcObject = null;
+      video.classList.add("hidden");
+      loadingOverlay.classList.add("hidden");
+      liveHud.classList.add("hidden");
+      hudPhonePill.classList.add("hidden");
+      idleOverlay.classList.remove("hidden");
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      toggleCameraBtn.classList.remove("bg-rose-600", "hover:bg-rose-500", "text-white");
+      toggleCameraBtn.classList.add("bg-cyan-500", "hover:bg-cyan-400", "text-slate-950");
+      toggleCameraLabel.textContent = "روشن کردن دوربین";
+      breakBtn.disabled = true;
+      switchCameraBtn.disabled = true;
+      snapshotBtn.disabled = true;
+
+      hudFaces.textContent = "0";
+      hudHands.textContent = "0";
+      hudFps.textContent = "0";
+      statFaces.textContent = "0";
+      statHands.textContent = "0";
+      handsDetailList.innerHTML = "<span>هنوز دستی شناسایی نشده است.</span>";
+      currentFocusState.textContent = "دوربین متوقف شد";
+      setProctorBadge("idle", "مراقب متوقف");
+
+      if (resetStatus) {
+        setStatus("idle", "آماده به کار");
+      }
+    }
+
+    function mapX(normX, width) {
+      return (state.mirror ? 1 - normX : normX) * width;
+    }
+
+    function drawCornerBox(x, y, w, h, color, label) {
+      const corner = Math.max(12, Math.min(28, Math.min(w, h) * 0.22));
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+
+      ctx.globalAlpha = 0.28;
+      ctx.strokeRect(x, y, w, h);
+      ctx.globalAlpha = 1;
+
+      ctx.beginPath();
+      ctx.moveTo(x, y + corner); ctx.lineTo(x, y); ctx.lineTo(x + corner, y);
+      ctx.moveTo(x + w - corner, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + corner);
+      ctx.moveTo(x, y + h - corner); ctx.lineTo(x, y + h); ctx.lineTo(x + corner, y + h);
+      ctx.moveTo(x + w - corner, y + h); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w, y + h - corner);
+      ctx.stroke();
+
+      if (label) {
+        ctx.font = "600 13px Vazirmatn, sans-serif";
+        const textWidth = ctx.measureText(label).width;
+        const padX = 10;
+        const boxH = 24;
+        const boxW = textWidth + padX * 2;
+        const labelX = Math.max(6, Math.min(canvas.width - boxW - 6, x));
+        const labelY = Math.max(6, y - boxH - 6);
+
+        ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+        ctx.beginPath();
+        ctx.roundRect(labelX, labelY, boxW, boxH, 7);
+        ctx.fill();
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, labelX + boxW / 2, labelY + boxH / 2 + 1);
+      }
+      ctx.restore();
+    }
+
+    function analyzeFaceBehavior(faceResult) {
+      const faces = faceResult?.faceLandmarks || [];
+      const blendshapes = faceResult?.faceBlendshapes || [];
+
+      let lookingAway = false;
+      let drowsy = false;
+
+      if (faces.length > 0) {
+        const lm = faces[0];
+        // Horizontal head turn (yaw) using nose tip (1) relative to left (234) and right (454) face edges
+        const nose = lm[1];
+        const leftEdge = lm[234];
+        const rightEdge = lm[454];
+        if (nose && leftEdge && rightEdge) {
+          const faceWidth = Math.abs(rightEdge.x - leftEdge.x);
+          if (faceWidth > 0.04) {
+            const centerX = (leftEdge.x + rightEdge.x) / 2;
+            const yawOffset = Math.abs(nose.x - centerX) / faceWidth;
+            if (yawOffset > 0.24) {
+              lookingAway = true;
+            }
+          }
+        }
+
+        // Eye closure from FaceLandmarker blendshapes
+        const categories = blendshapes[0]?.categories || [];
+        let leftBlink = 0;
+        let rightBlink = 0;
+        for (let i = 0; i < categories.length; i++) {
+          if (categories[i].categoryName === "eyeBlinkLeft") leftBlink = categories[i].score;
+          if (categories[i].categoryName === "eyeBlinkRight") rightBlink = categories[i].score;
+        }
+        if (leftBlink > 0.58 && rightBlink > 0.58) {
+          drowsy = true;
+        }
+      }
+
+      return {
+        faceCount: faces.length,
+        lookingAway,
+        drowsy
+      };
+    }
+
+    function drawFaces(faceResult) {
+      const faces = faceResult?.faceLandmarks || [];
+      const w = canvas.width;
+      const h = canvas.height;
+      const FaceLandmarker = state.visionLib?.FaceLandmarker;
+
+      faces.forEach((landmarks, idx) => {
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+
+        for (let i = 0; i < landmarks.length; i++) {
+          const px = mapX(landmarks[i].x, w);
+          const py = landmarks[i].y * h;
+          if (px < minX) minX = px;
+          if (py < minY) minY = py;
+          if (px > maxX) maxX = px;
+          if (py > maxY) maxY = py;
+        }
+
+        const pad = 10;
+        const boxColor = idx > 0 && state.proctorEnabled && state.rules.multiFace ? "#f43f5e" : "#22d3ee";
+        const boxLabel = idx > 0 && state.proctorEnabled && state.rules.multiFace ? `نفر اضافه (${idx + 1})` : `صورت ${idx + 1}`;
+
+        drawCornerBox(
+          Math.max(4, minX - pad),
+          Math.max(4, minY - pad),
+          Math.min(w - 8, maxX - minX + pad * 2),
+          Math.min(h - 8, maxY - minY + pad * 2),
+          boxColor,
+          boxLabel
+        );
+
+        if (state.showMesh) {
+          const contours = [
+            FaceLandmarker?.FACE_LANDMARKS_FACE_OVAL,
+            FaceLandmarker?.FACE_LANDMARKS_LEFT_EYE,
+            FaceLandmarker?.FACE_LANDMARKS_RIGHT_EYE,
+            FaceLandmarker?.FACE_LANDMARKS_LIPS,
+            FaceLandmarker?.FACE_LANDMARKS_LEFT_EYEBROW,
+            FaceLandmarker?.FACE_LANDMARKS_RIGHT_EYEBROW
+          ].filter(Boolean);
+
+          ctx.save();
+          if (contours.length > 0) {
+            ctx.strokeStyle = "rgba(34, 211, 238, 0.55)";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            for (const set of contours) {
+              for (const conn of set) {
+                const a = landmarks[conn.start];
+                const b = landmarks[conn.end];
+                if (!a || !b) continue;
+                ctx.moveTo(mapX(a.x, w), a.y * h);
+                ctx.lineTo(mapX(b.x, w), b.y * h);
+              }
+            }
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = "rgba(103, 232, 249, 0.45)";
+          for (let i = 0; i < landmarks.length; i += 3) {
+            const px = mapX(landmarks[i].x, w);
+            const py = landmarks[i].y * h;
+            ctx.fillRect(px - 1, py - 1, 2, 2);
+          }
+          ctx.restore();
+        }
+      });
+
+      return faces.length;
+    }
+
+    function drawHands(handResult) {
+      const hands = handResult?.landmarks || [];
+      const handednesses = handResult?.handednesses || [];
+      const w = canvas.width;
+      const h = canvas.height;
+      const detectedLabels = [];
+
+      hands.forEach((landmarks, idx) => {
+        const rawHand = handednesses[idx]?.[0];
+        const rawName = rawHand?.categoryName || "";
+        const score = rawHand?.score ? Math.round(rawHand.score * 100) : null;
+
+        let handTitle = `دست ${idx + 1}`;
+        let color = "#fbbf24";
+        if (rawName === "Left" || rawName === "Right") {
+          const isRight = state.mirror ? rawName === "Left" : rawName === "Right";
+          handTitle = isRight ? "دست راست" : "دست چپ";
+          color = isRight ? "#fbbf24" : "#a78bfa";
+        }
+        const fullLabel = score ? `${handTitle} (${score}%)` : handTitle;
+        detectedLabels.push({ title: fullLabel, color });
+
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (let i = 0; i < landmarks.length; i++) {
+          const px = mapX(landmarks[i].x, w);
+          const py = landmarks[i].y * h;
+          if (px < minX) minX = px;
+          if (py < minY) minY = py;
+          if (px > maxX) maxX = px;
+          if (py > maxY) maxY = py;
+        }
+
+        const pad = 14;
+        drawCornerBox(
+          Math.max(4, minX - pad),
+          Math.max(4, minY - pad),
+          Math.min(w - 8, maxX - minX + pad * 2),
+          Math.min(h - 8, maxY - minY + pad * 2),
+          color,
+          fullLabel
+        );
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        for (const [startIdx, endIdx] of HAND_CONNECTIONS) {
+          const a = landmarks[startIdx];
+          const b = landmarks[endIdx];
+          if (!a || !b) continue;
+          ctx.moveTo(mapX(a.x, w), a.y * h);
+          ctx.lineTo(mapX(b.x, w), b.y * h);
+        }
+        ctx.stroke();
+
+        for (let i = 0; i < landmarks.length; i++) {
+          const px = mapX(landmarks[i].x, w);
+          const py = landmarks[i].y * h;
+          const isTip = i === 4 || i === 8 || i === 12 || i === 16 || i === 20;
+          ctx.beginPath();
+          ctx.arc(px, py, isTip ? 5 : 3.2, 0, Math.PI * 2);
+          ctx.fillStyle = isTip ? "#ffffff" : color;
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = "#0f172a";
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
+
+      return { count: hands.length, labels: detectedLabels };
+    }
+
+    function drawPhones(phones) {
+      const w = canvas.width;
+      phones.forEach((det) => {
+        const box = det.boundingBox;
+        if (!box) return;
+        const rawX = box.originX;
+        const x = state.mirror ? Math.max(4, w - (rawX + box.width)) : rawX;
+        const y = box.originY;
+        const score = det.categories?.[0]?.score ? Math.round(det.categories[0].score * 100) : "";
+        drawCornerBox(x, y, box.width, box.height, "#f43f5e", `گوشی موبایل ${score ? `(${score}%)` : ""}`);
+      });
+    }
+
+    function evaluateProctor(nowMs, metrics) {
+      if (!state.proctorEnabled || state.onBreak) {
+        clearViolationUI();
+        return;
+      }
+
+      const graceMs = state.graceSeconds * 1000;
+      // Phone has faster threshold (1.2s or graceMs, whichever is smaller)
+      const phoneThresholdMs = Math.min(1200, graceMs);
+
+      const conditions = {
+        phone: { active: state.rules.phone && metrics.phoneCount > 0, threshold: phoneThresholdMs, urgent: true },
+        absence: { active: state.rules.absence && metrics.faceCount === 0, threshold: graceMs, urgent: true },
+        multiFace: { active: state.rules.multiFace && metrics.faceCount > 1, threshold: Math.min(2500, graceMs), urgent: false },
+        drowsy: { active: state.rules.drowsy && metrics.drowsy, threshold: graceMs, urgent: true },
+        lookAway: { active: state.rules.lookAway && metrics.lookingAway, threshold: graceMs, urgent: false }
+      };
+
+      let triggeredKey = null;
+      let triggeredElapsedSec = 0;
+      let isUrgent = false;
+
+      // Evaluate in priority order
+      const priority = ["phone", "absence", "drowsy", "multiFace", "lookAway"];
+      for (const key of priority) {
+        const cfg = conditions[key];
+        if (cfg.active) {
+          if (state.condStart[key] === null) {
+            state.condStart[key] = nowMs;
+          }
+          const elapsed = nowMs - state.condStart[key];
+          if (elapsed >= cfg.threshold) {
+            if (!state.loggedActive[key]) {
+              state.loggedActive[key] = true;
+              recordViolation(key, VIOLATION_META[key].title);
+            }
+            if (!triggeredKey) {
+              triggeredKey = key;
+              triggeredElapsedSec = Math.floor(elapsed / 1000);
+              isUrgent = cfg.urgent;
+            }
+          }
+        } else {
+          state.condStart[key] = null;
+          state.loggedActive[key] = false;
+        }
+      }
+
+      if (triggeredKey) {
+        state.activeViolationKey = triggeredKey;
+        const meta = VIOLATION_META[triggeredKey];
+        violationOverlayTitle.textContent = meta.title;
+        violationOverlayDesc.textContent = meta.desc;
+        violationTimerChip.textContent = `${triggeredElapsedSec}s`;
+        violationOverlay.classList.remove("hidden");
+        viewportFrame.classList.add("alarm-active");
+        setProctorBadge("alarm", `تخلف: ${meta.badge}`);
+        currentFocusState.textContent = meta.title;
+        playWarningBeep(isUrgent);
+      } else {
+        clearViolationUI();
+        setProctorBadge("ok", "در حال مراقبت");
+        currentFocusState.textContent = "متمرکز بر مطالعه";
+      }
+    }
+
+    function detectLoop() {
+      if (!state.running) return;
+
+      if (video.readyState >= 2) {
+        if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+        }
+
+        if (video.currentTime !== state.lastVideoTime) {
+          state.lastVideoTime = video.currentTime;
+          const nowMs = Math.max(performance.now(), state.lastTimestampMs + 1);
+          state.lastTimestampMs = nowMs;
+
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          let faceCount = 0;
+          let behavior = { faceCount: 0, lookingAway: false, drowsy: false };
+          let handInfo = { count: 0, labels: [] };
+
+          // Run FaceLandmarker whenever face display OR proctor face rules are active
+          const needFaceModel = state.detectFace || (state.proctorEnabled && !state.onBreak && (state.rules.absence || state.rules.lookAway || state.rules.drowsy || state.rules.multiFace));
+          if (needFaceModel && state.faceLandmarker) {
+            const faceResult = state.faceLandmarker.detectForVideo(video, nowMs);
+            behavior = analyzeFaceBehavior(faceResult);
+            faceCount = behavior.faceCount;
+            if (state.detectFace) {
+              drawFaces(faceResult);
+            }
+          }
+
+          if (state.detectHand && state.handLandmarker) {
+            const handResult = state.handLandmarker.detectForVideo(video, nowMs);
+            handInfo = drawHands(handResult);
+          }
+
+          // Run Phone Detector throttled to ~4 times per second for smooth FPS
+          if (state.proctorEnabled && !state.onBreak && state.rules.phone && state.objectDetector) {
+            if (nowMs - state.lastObjectDetectMs >= 240) {
+              state.lastObjectDetectMs = nowMs;
+              const objResult = state.objectDetector.detectForVideo(video, nowMs);
+              state.cachedPhones = (objResult?.detections || []).filter((d) =>
+                (d.categories || []).some((c) => c.categoryName === "cell phone")
+              );
+            }
+            if (state.cachedPhones.length > 0) {
+              drawPhones(state.cachedPhones);
+              hudPhonePill.classList.remove("hidden");
+            } else {
+              hudPhonePill.classList.add("hidden");
+            }
+          } else {
+            state.cachedPhones = [];
+            hudPhonePill.classList.add("hidden");
+          }
+
+          evaluateProctor(nowMs, {
+            faceCount,
+            lookingAway: behavior.lookingAway,
+            drowsy: behavior.drowsy,
+            phoneCount: state.cachedPhones.length
+          });
+
+          hudFaces.textContent = String(faceCount);
+          hudHands.textContent = String(handInfo.count);
+          statFaces.textContent = String(faceCount);
+          statHands.textContent = String(handInfo.count);
+
+          if (handInfo.labels.length > 0) {
+            handsDetailList.innerHTML = handInfo.labels
+              .map(
+                (item) =>
+                  `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-200"><span class="w-2 h-2 rounded-full" style="background:${item.color}"></span>${item.title}</span>`
+              )
+              .join("");
+          } else {
+            handsDetailList.innerHTML = "<span>هنوز دستی شناسایی نشده است.</span>";
+          }
+
+          state.fpsFrames += 1;
+          const elapsed = nowMs - state.fpsLastCheck;
+          if (elapsed >= 500) {
+            const fps = Math.round((state.fpsFrames * 1000) / elapsed);
+            hudFps.textContent = String(fps);
+            state.fpsFrames = 0;
+            state.fpsLastCheck = nowMs;
+          }
+        }
+      }
+
+      state.rafId = requestAnimationFrame(detectLoop);
+    }
+
+    function takeSnapshot() {
+      if (!state.running || !video.videoWidth) return;
+      const tempCanvas = document.createElement("canvas");
+      tempCanvas.width = canvas.width;
+      tempCanvas.height = canvas.height;
+      const tCtx = tempCanvas.getContext("2d");
+
+      tCtx.save();
+      if (state.mirror) {
+        tCtx.translate(tempCanvas.width, 0);
+        tCtx.scale(-1, 1);
+      }
+      tCtx.drawImage(video, 0, 0, tempCanvas.width, tempCanvas.height);
+      tCtx.restore();
+
+      tCtx.drawImage(canvas, 0, 0);
+
+      const link = document.createElement("a");
+      link.download = `study-proctor-capture-${Date.now()}.png`;
+      link.href = tempCanvas.toDataURL("image/png");
+      link.click();
+    }
+
+    function exportReport() {
+      const lines = [
+        "=== گزارش جلسه مراقب هوشمند مطالعه ===",
+        `زمان مطالعه مفید: ${formatClock(state.focusedSeconds)}`,
+        `زمان حواس‌پرتی: ${formatClock(state.distractedSeconds)}`,
+        `امتیاز تمرکز: ${focusScoreDisplay.textContent}`,
+        `تعداد کل تخلفات: ${state.violations.length}`,
+        "",
+        "--- لیست تخلفات ---"
+      ];
+      if (state.violations.length === 0) {
+        lines.push("هیچ تخلفی ثبت نشده است.");
+      } else {
+        state.violations.forEach((v, i) => {
+          lines.push(`${i + 1}. [${v.time}] ${v.detail}`);
+        });
+      }
+      const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `study-report-${Date.now()}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // Event Listeners
+    startHeroBtn.addEventListener("click", () => startCamera());
+    toggleCameraBtn.addEventListener("click", () => {
+      if (state.running) {
+        stopCamera(true);
+      } else {
+        startCamera();
+      }
+    });
+
+    breakBtn.addEventListener("click", () => {
+      if (state.onBreak) {
+        endBreak();
+      } else {
+        startBreak();
+      }
+    });
+    endBreakOverlayBtn.addEventListener("click", endBreak);
+
+    switchCameraBtn.addEventListener("click", async () => {
+      if (!state.running) return;
+      state.facingMode = state.facingMode === "user" ? "environment" : "user";
+      state.mirror = state.facingMode === "user";
+      toggleMirror.checked = state.mirror;
+      stopCamera(false);
+      await startCamera();
+    });
+
+    resetSessionBtn.addEventListener("click", () => {
+      state.focusedSeconds = 0;
+      state.distractedSeconds = 0;
+      state.violations = [];
+      resetConditionTimers();
+      renderViolationLog();
+      updateSessionUI();
+    });
+
+    snapshotBtn.addEventListener("click", takeSnapshot);
+    dismissAlertBtn.addEventListener("click", hideAlert);
+    exportLogBtn.addEventListener("click", exportReport);
+    clearLogBtn.addEventListener("click", () => {
+      state.violations = [];
+      renderViolationLog();
+      updateSessionUI();
+    });
+
+    toggleFace.addEventListener("change", (e) => {
+      state.detectFace = e.target.checked;
+    });
+    toggleHand.addEventListener("change", (e) => {
+      state.detectHand = e.target.checked;
+    });
+    toggleMesh.addEventListener("change", (e) => {
+      state.showMesh = e.target.checked;
+    });
+    toggleMirror.addEventListener("change", (e) => {
+      state.mirror = e.target.checked;
+      applyMirrorClass();
+    });
+    confidenceSlider.addEventListener("input", (e) => {
+      const val = Number(e.target.value);
+      state.confidence = val / 100;
+      confidenceValue.textContent = `${val}%`;
+      updateModelConfidence();
+    });
+
+    toggleProctor.addEventListener("change", (e) => {
+      state.proctorEnabled = e.target.checked;
+      proctorRulesGroup.classList.toggle("opacity-50", !state.proctorEnabled);
+      proctorRulesGroup.classList.toggle("pointer-events-none", !state.proctorEnabled);
+      if (!state.proctorEnabled) {
+        resetConditionTimers();
+        setProctorBadge("idle", "مراقب غیرفعال");
+        if (state.running) currentFocusState.textContent = "حالت نمایش آزاد";
+      } else if (state.running) {
+        setProctorBadge("ok", "در حال مراقبت");
+        currentFocusState.textContent = "متمرکز بر مطالعه";
+      }
+    });
+
+    rulePhone.addEventListener("change", (e) => { state.rules.phone = e.target.checked; });
+    ruleAbsence.addEventListener("change", (e) => { state.rules.absence = e.target.checked; });
+    ruleLookAway.addEventListener("change", (e) => { state.rules.lookAway = e.target.checked; });
+    ruleDrowsy.addEventListener("change", (e) => { state.rules.drowsy = e.target.checked; });
+    ruleMultiFace.addEventListener("change", (e) => { state.rules.multiFace = e.target.checked; });
+    ruleTabSwitch.addEventListener("change", (e) => { state.rules.tabSwitch = e.target.checked; });
+    toggleSound.addEventListener("change", (e) => { state.soundEnabled = e.target.checked; });
+
+    graceSlider.addEventListener("input", (e) => {
+      const sec = Number(e.target.value);
+      state.graceSeconds = sec;
+      graceValue.textContent = `${sec}s`;
+    });
+
+    // Detect leaving the browser tab during active study session
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && state.running && state.proctorEnabled && !state.onBreak && state.rules.tabSwitch) {
+        recordViolation("tabSwitch", VIOLATION_META.tabSwitch.title);
+        playWarningBeep(true);
+      }
+    });
+
+    window.addEventListener("beforeunload", () => stopCamera(false));
+  </script>
+</body>
+</html>
