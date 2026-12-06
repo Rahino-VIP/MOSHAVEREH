@@ -6,7 +6,7 @@
   <title>داشبورد هوشمند پیامک راهینو | ویژه آیفون</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Supabase JS SDK (از فایل KPI شما) -->
+  <!-- Supabase JS SDK -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- Vazirmatn Font -->
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -92,7 +92,7 @@
 
   <!-- Main Container -->
   <main class="max-w-6xl mx-auto px-4 pt-5">
-    
+
     <!-- Top Summary KPI Cards -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
       <div onclick="switchTab('radar')" class="cursor-pointer p-4 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-amber-500/40 transition flex items-center justify-between">
@@ -177,8 +177,8 @@
     <!-- TAB 1: SMART RADAR & AUTOMATION RULES      -->
     <!-- ========================================== -->
     <section id="sec-radar" class="space-y-5">
-      
-      <!-- Persian Date Bar & Quick Presets -->
+
+      <!-- Persian Date Bar -->
       <div class="p-4 rounded-2xl bg-gradient-to-l from-indigo-950/70 via-slate-900 to-slate-900 border border-indigo-500/30 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div class="space-y-1">
           <div class="flex items-center gap-2">
@@ -186,7 +186,7 @@
             <h2 class="text-sm font-extrabold text-white">تقویم شمسی رادار هوشمند (مقایسه خودکار قراردادها و اقساط)</h2>
           </div>
           <p class="text-xs text-slate-400 leading-relaxed">
-            تاریخ امروز را تنظیم کنید تا رادار بر اساس جداول <code class="text-indigo-300">pan_monthly_subs</code> و <code class="text-indigo-300">pan_installments</code> افراد مشمول امروز را لیست کند.
+            تاریخ امروز به صورت خودکار تنظیم می‌شود؛ همچنین می‌توانید برای بررسی روزهای دیگر آن را تغییر دهید تا موارد مشمول از جداول <code class="text-indigo-300">pan_monthly_subs</code> و <code class="text-indigo-300">pan_installments</code> استخراج شوند.
           </p>
         </div>
 
@@ -195,7 +195,7 @@
             <i class="fa-solid fa-chevron-right ml-1 text-[10px]"></i> روز قبل
           </button>
 
-          <input id="input-today-jalali" type="text" value="1405-07-25" onchange="onDateInputChange(this.value)" class="dir-ltr w-32 text-center bg-slate-950 border border-indigo-500/50 rounded-xl px-3 py-1.5 text-sm font-black text-indigo-300 focus:outline-none focus:border-indigo-400" />
+          <input id="input-today-jalali" type="text" onchange="onDateInputChange(this.value)" class="dir-ltr w-32 text-center bg-slate-950 border border-indigo-500/50 rounded-xl px-3 py-1.5 text-sm font-black text-indigo-300 focus:outline-none focus:border-indigo-400" />
 
           <button onclick="changeJalaliDate(1)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700 font-medium">
             روز بعد <i class="fa-solid fa-chevron-left mr-1 text-[10px]"></i>
@@ -205,20 +205,6 @@
             تاریخ واقعی امروز
           </button>
         </div>
-      </div>
-
-      <!-- Quick Test Date Chips matching User's SQL Data -->
-      <div class="flex flex-wrap items-center gap-2 px-1">
-        <span class="text-[11px] text-slate-400 font-medium">تست سریع تاریخ‌های دیتابیس شما:</span>
-        <button onclick="setTodayJalali('1405-07-25')" class="date-chip text-[11px] px-3 py-1 rounded-xl border transition bg-indigo-600 text-white border-indigo-500" data-date="1405-07-25">
-          ۲۵ مهر ۱۴۰۵ (سررسید قسط معصومه + ۳ روز به پایان سارینا + ۵ روز به پایان روژینا)
-        </button>
-        <button onclick="setTodayJalali('1405-07-27')" class="date-chip text-[11px] px-3 py-1 rounded-xl border transition bg-slate-900 text-slate-400 border-slate-800 hover:border-slate-700" data-date="1405-07-27">
-          ۲۷ مهر ۱۴۰۵ (۱ روز به پایان سارینا + ۳ روز به پایان روژینا و ستایش)
-        </button>
-        <button onclick="setTodayJalali('1405-07-30')" class="date-chip text-[11px] px-3 py-1 rounded-xl border transition bg-slate-900 text-slate-400 border-slate-800 hover:border-slate-700" data-date="1405-07-30">
-          ۳۰ مهر ۱۴۰۵ (۲ روز مانده به قسط فاطمه موسوی + ۵ روز به پایان نادیا و حدیث)
-        </button>
       </div>
 
       <!-- Expandable Automation Rules Settings Box -->
@@ -274,7 +260,7 @@
     <!-- ========================================== -->
     <section id="sec-campaign" class="hidden space-y-5">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        
+
         <!-- Right Column: Filters & Template -->
         <div class="lg:col-span-5 space-y-4">
           <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
@@ -382,7 +368,7 @@
     <!-- TAB 3: IPHONE OUTBOX QUEUE (`sms_outbox`)  -->
     <!-- ========================================== -->
     <section id="sec-outbox" class="hidden space-y-5">
-      
+
       <!-- 1-Click iPhone Shortcut Execution Banner -->
       <div class="p-5 rounded-3xl bg-gradient-to-l from-emerald-950/90 via-teal-950/60 to-slate-900 border border-emerald-500/40 shadow-xl flex flex-col md:flex-row items-center justify-between gap-4">
         <div class="space-y-1.5 text-center md:text-right">
@@ -440,7 +426,7 @@
     <!-- TAB 4: IPHONE SHORTCUT & SUPABASE SQL GUIDE-->
     <!-- ========================================== -->
     <section id="sec-guide" class="hidden space-y-5">
-      
+
       <!-- Step 1: SQL Table Creation -->
       <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -590,80 +576,18 @@ GRANT ALL ON public.sms_outbox TO anon, authenticated, service_role;</pre>
   <!-- APPLICATION JAVASCRIPT                     -->
   <!-- ========================================== -->
   <script>
-    // ۰. اتصال مستقیم به دیتابیس سوپابیس راهینو (دقیقاً مطابق فایل kpi-dashboard.html شما)
+    // ۰. اتصال مستقیم به دیتابیس سوپابیس راهینو
     const SUPABASE_URL = 'https://etlutqwwqeahevsskjih.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV0bHV0cXd3cWVhaGV2c3NramloIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE2MTYwNjIsImV4cCI6MjA5NzE5MjA2Mn0.kXvSQtGM7w28IffQ4JOtv_xtHenyDV0tC70bOd7N7nQ';
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let shortcutName = localStorage.getItem('rahino_shortcut_name') || 'RahinoSMS';
 
-    // ۱. داده‌های کامل استخراج‌شده از فایل‌های SQL شما (به عنوان پشتیبان فوری قبل از لاگین)
-    let users = [
-      { phone_number: '09034030966', full_name: 'ستایش مولایی', grade: 'دوازدهم', major: 'ریاضی فیزیک', school_name: 'عاشورا', wallet_balance: 0, status: 'active', father_phone: '09124260030', mother_phone: '09104260030', referral_code: 'RH-MRUIL' },
-      { phone_number: '09381035663', full_name: 'سارینا مقدم', grade: 'دوازدهم', major: 'ریاضی', school_name: 'تیزهوشان', wallet_balance: 0, status: 'approved', father_phone: '', mother_phone: '', referral_code: 'RH-GK7SM' },
-      { phone_number: '09019286762', full_name: 'روژینا قاسمی', grade: 'دوازدهم', major: 'تجربی', school_name: 'شهید فخری زاده', wallet_balance: 0, status: 'active', father_phone: '', mother_phone: '', referral_code: 'RH-ZZGDF' },
-      { phone_number: '09104200997', full_name: 'ستایش قاسمی', grade: 'پشت کنکوری', major: 'تجربی', school_name: '-', wallet_balance: 0, status: 'active', father_phone: '', mother_phone: '', referral_code: 'RH-3P3LG' },
-      { phone_number: '09304100690', full_name: 'نادیا یعقوبی', grade: 'پشت کنکوری', major: 'تجربی', school_name: '-', wallet_balance: 0, status: 'active', father_phone: '', mother_phone: '', referral_code: 'RH-DXOX2' },
-      { phone_number: '09368595835', full_name: 'حدیث ذوالفقاری', grade: 'دوازدهم', major: 'تجربی', school_name: 'اندیشه پارسیان', wallet_balance: -25000, status: 'active', father_phone: '', mother_phone: '', referral_code: 'RH-WB81H' },
-      { phone_number: '09394024054', full_name: 'یگانه امامی', grade: 'پشت کنکوری', major: 'تجربی', school_name: 'مولود کعبه', wallet_balance: 0, status: 'active', father_phone: '09394024054', mother_phone: '09394024054', referral_code: 'RH-NABWD' },
-      { phone_number: '09015413968', full_name: 'زینب علیمرادی', grade: 'پشت کنکوری', major: 'تجربی', school_name: 'شاهد', wallet_balance: 0, status: 'active', father_phone: '09356593548', mother_phone: '09358122913', referral_code: 'RH-W6RTB' },
-      { phone_number: '09214372746', full_name: 'مهرانه فضعلی', grade: 'پشت کنکوری', major: 'تجربی', school_name: 'شهید عیسی وند', wallet_balance: 0, status: 'active', father_phone: '09351876040', mother_phone: '09351876040', referral_code: 'RH-N7S9Z' },
-      { phone_number: '09923962356', full_name: 'آرمیتا موسی‌وند', grade: 'پشت کنکوری', major: 'ریاضی', school_name: '-', wallet_balance: 0, status: 'active', father_phone: '', mother_phone: '', referral_code: 'RH-3PD9T' },
-      { phone_number: '09372767577', full_name: 'فاطمه رجبی', grade: 'پشت کنکوری', major: 'تجربی', school_name: 'اندیشه نو', wallet_balance: 0, status: 'active', father_phone: '', mother_phone: '', referral_code: 'RH-XBFFU' },
-      { phone_number: '09905303076', full_name: 'سیده زهرا حسینی', grade: 'پشت کنکوری', major: 'تجربی', school_name: 'حضرت معصومه', wallet_balance: 0, status: 'approved', father_phone: '', mother_phone: '', referral_code: 'RH-78IJ0' },
-      { phone_number: '09196409730', full_name: 'معصومه احمدی', grade: 'پشت کنکوری', major: 'تجربی', school_name: 'حق شناس', wallet_balance: 40000, status: 'active', father_phone: '', mother_phone: '', referral_code: 'RH-GARJH' },
-      { phone_number: '09043660352', full_name: 'فاطمه محمدی', grade: 'پشت کنکوری', major: 'تجربی', school_name: 'عاشورا', wallet_balance: 0, status: 'active', father_phone: '09123660352', mother_phone: '09394849841', referral_code: 'RH-FAIL8' },
-      { phone_number: '09125972922', full_name: 'کبری چراغی', grade: 'دانشجو', major: 'حقوق', school_name: 'دانشگاه الزهرا', wallet_balance: 0, status: 'active', father_phone: '', mother_phone: '', referral_code: 'RH-62960' },
-      { phone_number: '09195576019', full_name: 'دنیز مصلحی', grade: 'دوازدهم', major: 'انسانی', school_name: 'محمد رسول الله', wallet_balance: -125000, status: 'active', father_phone: '', mother_phone: '', referral_code: 'RH-3MV0Z' },
-      { phone_number: '09231408507', full_name: 'ریحانه جمالی', grade: 'پشت کنکوری', major: 'تجربی', school_name: '...', wallet_balance: 90000, status: 'active', father_phone: '', mother_phone: '', referral_code: 'RH-E2W9O' },
-      { phone_number: '09199927714', full_name: 'زهرا منتظران', grade: 'دانشجو', major: 'حقوق بین‌الملل', school_name: 'تهران', wallet_balance: 0, status: 'active', father_phone: '', mother_phone: '', referral_code: '' },
-      { phone_number: '09100251277', full_name: 'فاطمه موسوی', grade: 'پشت کنکوری', major: 'تجربی', school_name: 'فرهیختگان', wallet_balance: -85000, status: 'active', father_phone: '', mother_phone: '', referral_code: 'RH-V106V' },
-      { phone_number: '09915915067', full_name: 'هستی درخشنده', grade: 'دوازدهم', major: 'انسانی', school_name: 'محمد رسول الله', wallet_balance: -195000, status: 'active', father_phone: '', mother_phone: '', referral_code: 'RH-KCPNY' },
-      { phone_number: '09356336103', full_name: 'هستی برامکی', grade: 'پشت کنکوری', major: 'تجربی', school_name: 'اندیشه نو', wallet_balance: 273000, status: 'active', father_phone: '', mother_phone: '', referral_code: 'RH-XJQDN' },
-      { phone_number: '09012066041', full_name: 'دنیا سلیمانی', grade: 'دانشجو', major: 'کامپیوتر', school_name: 'آزاد کرج', wallet_balance: 0, status: 'active', father_phone: '', mother_phone: '', referral_code: 'RH-YDZPT' },
-      { phone_number: '09010842074', full_name: 'فاطمه وظیفه مند', grade: 'دوازدهم', major: 'انسانی', school_name: 'عاشورا', wallet_balance: 0, status: 'active', father_phone: '', mother_phone: '', referral_code: 'RH-WWU3O' },
-      { phone_number: '09219681710', full_name: 'آسنا نهانی', grade: 'یازدهم', major: 'تجربی', school_name: 'فرزانگان', wallet_balance: 0, status: 'active', father_phone: '', mother_phone: '', referral_code: 'RH-FR8E2' },
-      { phone_number: '09332122346', full_name: 'نگار عبداله آبادی', grade: 'دانشجو', major: 'روانشناسی', school_name: 'کرج', wallet_balance: 0, status: 'approved', father_phone: '', mother_phone: '', referral_code: 'RH-N3TPZ' },
-      { phone_number: '09026657569', full_name: 'ستایش حسنی', grade: 'دوازدهم', major: 'تجربی', school_name: 'بیک محمد لویی', wallet_balance: 0, status: 'draft', father_phone: '09026657569', mother_phone: '09369115366', referral_code: 'RH-IGSEP' },
-      { phone_number: '09102400749', full_name: 'آناهید قرنی', grade: 'یازدهم', major: 'تجربی', school_name: 'مهرآدخت', wallet_balance: 0, status: 'draft', father_phone: '09124363830', mother_phone: '09123678758', referral_code: 'RH-573OL' }
-    ];
-
-    let subs = [
-      { id: 'd84ae8b9', phone_number: '09034030966', plan_type: 'cip', start_date: '1405-06-28', end_date: '1405-07-27', status: 'active' },
-      { id: 'e44de773', phone_number: '09381035663', plan_type: 'vip', start_date: '1405-06-29', end_date: '1405-07-28', status: 'active' },
-      { id: 'a462036e', phone_number: '09019286762', plan_type: 'cip', start_date: '1405-07-01', end_date: '1405-07-30', status: 'active' },
-      { id: 'd1831db2', phone_number: '09104200997', plan_type: 'cip', start_date: '1405-07-01', end_date: '1405-07-30', status: 'active' },
-      { id: '373e38ed', phone_number: '09304100690', plan_type: 'cip', start_date: '1405-07-05', end_date: '1405-08-04', status: 'active' },
-      { id: '507ada68', phone_number: '09368595835', plan_type: 'vip', start_date: '1405-07-05', end_date: '1405-08-04', status: 'active' },
-      { id: '150f690e', phone_number: '09394024054', plan_type: 'vip', start_date: '1405-07-06', end_date: '1405-08-05', status: 'active' },
-      { id: '91c7722b', phone_number: '09015413968', plan_type: 'vip', start_date: '1405-07-11', end_date: '1405-08-10', status: 'active' },
-      { id: '975d28c4', phone_number: '09214372746', plan_type: 'vip', start_date: '1405-07-11', end_date: '1405-08-10', status: 'active' },
-      { id: '0282db35', phone_number: '09923962356', plan_type: 'vip', start_date: '1405-07-13', end_date: '1405-08-12', status: 'active' },
-      { id: '03d2ecec', phone_number: '09372767577', plan_type: 'vip', start_date: '1405-07-14', end_date: '1405-08-13', status: 'active' },
-      { id: '6bda5f92', phone_number: '09905303076', plan_type: 'vip', start_date: '1405-07-15', end_date: '1405-08-14', status: 'active' },
-      { id: 'bd106685', phone_number: '09196409730', plan_type: 'vip', start_date: '1405-07-16', end_date: '1405-08-15', status: 'active' },
-      { id: '5695470c', phone_number: '09043660352', plan_type: 'vip', start_date: '1405-07-19', end_date: '1405-08-18', status: 'active' },
-      { id: 'f4a577bd', phone_number: '09125972922', plan_type: 'vip', start_date: '1405-07-19', end_date: '1405-08-18', status: 'active' },
-      { id: '036c4f42', phone_number: '09195576019', plan_type: 'student_plan', start_date: '1405-07-20', end_date: '1405-08-19', status: 'active' },
-      { id: '05cb7b78', phone_number: '09231408507', plan_type: 'vip', start_date: '1405-07-20', end_date: '1405-08-19', status: 'active' },
-      { id: '1a632876', phone_number: '09199927714', plan_type: 'vip', start_date: '1405-07-21', end_date: '1405-08-20', status: 'active' },
-      { id: '3378484a', phone_number: '09100251277', plan_type: 'vip', start_date: '1405-07-21', end_date: '1405-08-20', status: 'active' },
-      { id: 'f7b8d9ca', phone_number: '09915915067', plan_type: 'student_plan', start_date: '1405-07-21', end_date: '1405-08-20', status: 'active' },
-      { id: '4d7b31c9', phone_number: '09356336103', plan_type: 'vip', start_date: '1405-07-22', end_date: '1405-08-21', status: 'active' }
-    ];
-
-    let installments = [
-      { id: '27043190', invoice_id: '68efe520', phone_number: '09394024054', installment_number: 1, due_date: '1405-07-25', amount: 1800000, status: 'paid' },
-      { id: '3f6eeca9', invoice_id: '3433728a', phone_number: '09196409730', installment_number: 1, due_date: '1405-07-25', amount: 1800000, status: 'pending_upload' },
-      { id: 'cb2c089a', invoice_id: 'bfd9fcd1', phone_number: '09100251277', installment_number: 1, due_date: '1405-08-02', amount: 1800000, status: 'pending_upload' }
-    ];
-
-    let reservations = [
-      { id: '81343c33', phone_number: '09012066041', reserved_dates: ['1405-07-25', '1405-07-27'] },
-      { id: '9bc88fb7', phone_number: '09219681710', reserved_dates: ['1405-07-23', '1405-07-24'] },
-      { id: '81c5f008', phone_number: '09332122346', reserved_dates: ['1405-07-23', '1405-07-24'] },
-      { id: 'bf6572cb', phone_number: '09010842074', reserved_dates: ['1405-07-25'] }
-    ];
+    // ۱. آرایه‌های داده (کاملاً خالی و وابسته به دریافت زنده از دیتابیس)
+    let users = [];
+    let subs = [];
+    let installments = [];
+    let reservations = [];
 
     let rules = [
       {
@@ -696,7 +620,24 @@ GRANT ALL ON public.sms_outbox TO anon, authenticated, service_role;</pre>
       }
     ];
 
-    let todayJalali = '1405-07-25';
+    function getRealSolarTodayStr() {
+      try {
+        const parts = new Intl.DateTimeFormat('en-US-u-ca-persian', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          timeZone: 'Asia/Tehran'
+        }).formatToParts(new Date());
+        const y = parts.find(p => p.type === 'year').value;
+        const m = parts.find(p => p.type === 'month').value;
+        const d = parts.find(p => p.type === 'day').value;
+        return `${y}-${m}-${d}`;
+      } catch (e) {
+        return '';
+      }
+    }
+
+    let todayJalali = getRealSolarTodayStr();
     let currentRadarMatches = [];
     let selectedRadarIds = new Set();
     let customMessageEdits = {};
@@ -1034,8 +975,8 @@ GRANT ALL ON public.sms_outbox TO anon, authenticated, service_role;</pre>
         grid.innerHTML = `
           <div class="col-span-full p-10 rounded-2xl bg-slate-900/50 border border-slate-800 text-center space-y-2">
             <i class="fa-solid fa-circle-check text-3xl text-emerald-400"></i>
-            <p class="text-sm font-bold text-slate-200">در تاریخ ${todayJalali} هیچ موردی مشمول قوانین نشد.</p>
-            <p class="text-xs text-slate-400">می‌توانید از دکمه‌های بالای صفحه تاریخ را تغییر دهید.</p>
+            <p class="text-sm font-bold text-slate-200">در تاریخ ${todayJalali || 'نامشخص'} هیچ موردی مشمول قوانین نشد.</p>
+            <p class="text-xs text-slate-400">در صورت نیاز می‌توانید تاریخ را تغییر دهید یا از همگام‌سازی زنده استفاده کنید.</p>
           </div>
         `;
         return;
@@ -1154,13 +1095,6 @@ GRANT ALL ON public.sms_outbox TO anon, authenticated, service_role;</pre>
     function setTodayJalali(dateStr) {
       todayJalali = toEnglishDigits(dateStr);
       document.getElementById('input-today-jalali').value = todayJalali;
-      document.querySelectorAll('.date-chip').forEach(btn => {
-        if (btn.getAttribute('data-date') === todayJalali) {
-          btn.className = 'date-chip text-[11px] px-3 py-1 rounded-xl border transition bg-indigo-600 text-white border-indigo-500';
-        } else {
-          btn.className = 'date-chip text-[11px] px-3 py-1 rounded-xl border transition bg-slate-900 text-slate-400 border-slate-800 hover:border-slate-700';
-        }
-      });
       computeAndRenderRadar();
     }
 
@@ -1174,20 +1108,12 @@ GRANT ALL ON public.sms_outbox TO anon, authenticated, service_role;</pre>
     }
 
     function setRealSolarToday() {
-      try {
-        const parts = new Intl.DateTimeFormat('en-US-u-ca-persian', {
-          year: 'numeric',
-          month: '2-digit',
-          day: '2-digit',
-          timeZone: 'Asia/Tehran'
-        }).formatToParts(new Date());
-        const y = parts.find(p => p.type === 'year').value;
-        const m = parts.find(p => p.type === 'month').value;
-        const d = parts.find(p => p.type === 'day').value;
-        setTodayJalali(`${y}-${m}-${d}`);
-        showToast(`تاریخ به امروز واقعی (${y}-${m}-${d}) تغییر یافت.`);
-      } catch (e) {
-        setTodayJalali('1405-07-25');
+      const realToday = getRealSolarTodayStr();
+      if (realToday && jalaliToDays(realToday) !== null) {
+        setTodayJalali(realToday);
+        showToast(`تاریخ به امروز واقعی (${realToday}) تغییر یافت.`);
+      } else {
+        showToast('تشخیص خودکار تاریخ امروز با خطا مواجه شد.', true);
       }
     }
 
@@ -1261,6 +1187,15 @@ GRANT ALL ON public.sms_outbox TO anon, authenticated, service_role;</pre>
       }
 
       const container = document.getElementById('camp-users-list');
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="py-10 text-center text-xs text-slate-400">
+            مخاطبی مطابق فیلتر انتخاب‌شده یافت نشد (یا نیاز به ورود ادمین برای دریافت اطلاعات دیتابیس است).
+          </div>
+        `;
+        return;
+      }
+
       container.innerHTML = list.map(u => {
         const p = normalizePhone(u.phone_number);
         const checked = selectedCampaignPhones.has(p);
@@ -1321,10 +1256,8 @@ GRANT ALL ON public.sms_outbox TO anon, authenticated, service_role;</pre>
         is_sent: false
       }));
 
-      // تلاش اول: درج با تمام ستون‌ها در جدول sms_outbox سوپابیس
       let { data, error } = await supabaseClient.from('sms_outbox').insert(fullPayload).select();
 
-      // اگر جدول قبلی شما ستون customer_name یا reason_badge را نداشت، خودکار فقط ستون‌های اصلی را درج می‌کند
       if (error) {
         console.warn('تلاش مجدد با ستون‌های پایه (phone, message, is_sent):', error.message);
         const minimalPayload = items.map(it => ({
@@ -1461,7 +1394,7 @@ GRANT ALL ON public.sms_outbox TO anon, authenticated, service_role;</pre>
       document.body.removeChild(ta);
     }
 
-    // ۱۰. لاگین ادمین و همگام‌سازی زنده با Supabase (دقیقاً مشابه kpi-dashboard.html)
+    // ۱۰. لاگین ادمین و همگام‌سازی زنده با Supabase
     function openAuthModal() {
       document.getElementById('inp-shortcut-name').value = shortcutName;
       const modal = document.getElementById('modal-auth');
@@ -1503,9 +1436,15 @@ GRANT ALL ON public.sms_outbox TO anon, authenticated, service_role;</pre>
 
     async function adminLogout() {
       await supabaseClient.auth.signOut();
+      users = [];
+      subs = [];
+      installments = [];
+      reservations = [];
       document.getElementById('auth-status-text').innerText = 'ورود ادمین / تنظیمات';
       document.getElementById('btn-logout').classList.add('hidden');
       closeAuthModal();
+      computeAndRenderRadar();
+      renderCampaignList();
       showToast('از حساب ادمین خارج شدید.');
     }
 
@@ -1528,20 +1467,22 @@ GRANT ALL ON public.sms_outbox TO anon, authenticated, service_role;</pre>
           supabaseClient.from('pan_reservations').select('id, phone_number, reserved_dates, paid_amount, created_at')
         ]);
 
-        // اگر دیتابیس رکوردها را برگرداند جایگزین می‌شود (وگرنه دیتای SQL شما حفظ می‌شود)
-        if (!uRes.error && uRes.data && uRes.data.length > 0) users = uRes.data;
-        if (!sRes.error && sRes.data && sRes.data.length > 0) subs = sRes.data;
-        if (!iRes.error && iRes.data && iRes.data.length > 0) installments = iRes.data;
-        if (!rRes.error && rRes.data && rRes.data.length > 0) reservations = rRes.data;
+        users = (!uRes.error && Array.isArray(uRes.data)) ? uRes.data : [];
+        subs = (!sRes.error && Array.isArray(sRes.data)) ? sRes.data : [];
+        installments = (!iRes.error && Array.isArray(iRes.data)) ? iRes.data : [];
+        reservations = (!rRes.error && Array.isArray(rRes.data)) ? rRes.data : [];
 
         await fetchOutboxFromSupabase();
         computeAndRenderRadar();
+        if (!document.getElementById('sec-campaign').classList.contains('hidden')) {
+          renderCampaignList();
+        }
 
         if (showUserToast) {
-          if (uRes.data && uRes.data.length > 0) {
+          if (users.length > 0) {
             showToast(`همگام‌سازی زنده انجام شد (${toPersianDigits(users.length)} کاربر از دیتابیس دریافت شد).`);
           } else {
-            showToast('صف پیامک همگام شد. برای آپدیت جداول قفل‌شده (RLS)، از دکمه بالا لاگین ادمین را بزنید.');
+            showToast('صف پیامک همگام شد. برای دریافت جداول دارای قفل RLS، با حساب ادمین وارد شوید.');
           }
         }
       } catch (err) {
@@ -1567,6 +1508,10 @@ GRANT ALL ON public.sms_outbox TO anon, authenticated, service_role;</pre>
 
     // مقداردهی اولیه هنگام بارگذاری صفحه
     window.addEventListener('DOMContentLoaded', () => {
+      if (!todayJalali) {
+        todayJalali = getRealSolarTodayStr();
+      }
+      document.getElementById('input-today-jalali').value = todayJalali;
       renderRulesConfig();
       computeAndRenderRadar();
       syncWithSupabase(false);
