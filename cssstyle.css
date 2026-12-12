@@ -1717,3 +1717,303 @@ input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer
     padding: 16px 18px; display: flex; justify-content: space-between;
     align-items: center; gap: 12px; color: #fff;
 }
+
+
+/* ==========================================================================
+   👁️ ۲۱. استایل‌های اختصاصی مراقب هوشمند مطالعه (#view-smart-proctor)
+   ========================================================================== */
+.sp-top-bar {
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.sp-top-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.sp-theme-switch {
+    flex-shrink: 0;
+}
+.sp-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* بنرهای اطلاع‌رسانی و تذکر تم روشن */
+.sp-notice-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.75;
+    margin-bottom: 14px;
+    border: 1.5px solid var(--border);
+}
+.sp-notice-warn {
+    background: var(--gold-fade);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: var(--text-main);
+}
+.sp-notice-warn .sp-notice-icon { color: var(--gold); margin-top: 2px; }
+.sp-notice-danger {
+    background: var(--danger-fade);
+    border-color: rgba(239, 68, 68, 0.45);
+    color: var(--danger);
+}
+.sp-close-inline {
+    margin-right: auto;
+    background: transparent;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+    padding: 2px;
+}
+
+/* قاب دوربین */
+.sp-camera-card {
+    padding: 12px;
+}
+.sp-viewport-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: #0a100f;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.sp-viewport-frame.sp-alarm-active {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px var(--danger-fade), 0 0 24px rgba(239, 68, 68, 0.35);
+}
+.sp-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: none;
+}
+.sp-video.sp-active { display: block; }
+.sp-video.sp-mirror { transform: scaleX(-1); }
+.sp-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+/* لایه‌های روی ویدیو */
+.sp-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(14, 21, 20, 0.9);
+    backdrop-filter: blur(6px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    z-index: 10;
+}
+.sp-overlay-title {
+    font-size: 15.5px;
+    font-weight: 900;
+    color: #f1f5f9;
+    margin-bottom: 6px;
+}
+.sp-overlay-desc {
+    font-size: 12px;
+    color: #94a3b8;
+    max-width: 340px;
+    margin-bottom: 16px;
+    line-height: 1.7;
+}
+.sp-start-hero-btn {
+    max-width: 280px;
+    flex: 0 0 auto;
+}
+.sp-break-digits {
+    font-size: 38px;
+    font-weight: 900;
+    color: var(--gold);
+    font-family: ui-monospace, monospace;
+    margin-bottom: 8px;
+}
+
+/* نوار HUD بالای تصویر */
+.sp-live-hud {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    left: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    z-index: 8;
+    pointer-events: none;
+}
+.sp-hud-pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.sp-hud-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(14, 21, 20, 0.78);
+    color: #f1f5f9;
+    border: 1px solid rgba(119, 187, 169, 0.45);
+    padding: 4px 10px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 800;
+    backdrop-filter: blur(6px);
+}
+.sp-hud-danger {
+    background: rgba(239, 68, 68, 0.9);
+    border-color: rgba(255, 255, 255, 0.35);
+    color: #fff;
+}
+.sp-hud-warn {
+    background: rgba(245, 158, 11, 0.9);
+    border-color: rgba(255, 255, 255, 0.3);
+    color: #0f172a;
+}
+
+/* بنر هشدار زنده پایین کادر */
+.sp-violation-banner {
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    left: 10px;
+    z-index: 12;
+    background: rgba(239, 68, 68, 0.94);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 14px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+}
+.sp-violation-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.sp-violation-text strong { font-size: 12.5px; font-weight: 900; }
+.sp-violation-text small { font-size: 11px; opacity: 0.92; }
+.sp-violation-chip {
+    background: rgba(0, 0, 0, 0.35);
+    padding: 3px 8px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 800;
+    font-family: ui-monospace, monospace;
+}
+
+/* نوار دکمه‌های پایین دوربین */
+.sp-controls-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+}
+.sp-controls-bar .btn-primary-full,
+.sp-controls-bar .btn-outline-full {
+    padding: 11px 12px;
+    font-size: 13px;
+}
+.sp-btn-stop {
+    background: linear-gradient(135deg, var(--danger), #dc2626) !important;
+    box-shadow: 0 8px 20px var(--danger-fade) !important;
+}
+
+/* گزارش متنی تخلفات */
+.sp-log-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.sp-log-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 230px;
+    overflow-y: auto;
+}
+.sp-log-empty {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 18px 10px;
+    border: 1.5px dashed var(--border);
+    border-radius: 14px;
+}
+.sp-log-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    font-size: 11.5px;
+}
+.sp-log-main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+.sp-log-badge {
+    padding: 3px 8px;
+    border-radius: 8px;
+    font-size: 10.5px;
+    font-weight: 900;
+    white-space: nowrap;
+}
+.sp-badge-danger { background: var(--danger-fade); color: var(--danger); }
+.sp-badge-warn { background: var(--gold-fade); color: var(--gold); }
+.sp-badge-indigo { background: var(--indigo-fade); color: var(--indigo); }
+.sp-log-detail {
+    color: var(--text-main);
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.sp-log-time {
+    color: var(--text-muted);
+    font-size: 11px;
+    font-family: ui-monospace, monospace;
+    flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+    .sp-controls-bar {
+        flex-wrap: wrap;
+    }
+    .sp-controls-bar .btn-primary-full,
+    .sp-controls-bar .btn-outline-full {
+        flex: 1 1 40%;
+        font-size: 12px;
+        padding: 10px;
+    }
+}
