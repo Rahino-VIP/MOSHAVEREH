@@ -1333,7 +1333,7 @@
             <div class="module-title-group">
                 <div>
                     <h2>مراقب هوشمند مطالعه</h2>
-                    <p id="spHeaderSub">پردازش سبک و آفلاین روی دستگاه (بدون ارسال ویدیو)</p>
+                    <p id="spHeaderSub">پردازش سبک روی دستگاه (بدون ارسال تصویر)</p>
                 </div>
             </div>
         </div>
@@ -1348,16 +1348,22 @@
         </div>
     </div>
 
-    <!-- بنر تذکر مصرف باتری هنگام انتخاب تم روشن -->
+    <!-- بنر تذکر مصرف باتری هنگام انتخاب تم روشن (با دکمه بستن) -->
     <div id="spLightThemeWarning" class="sp-notice-banner sp-notice-warn" style="display: none;" role="status">
         <i data-lucide="battery-warning" class="icon sp-notice-icon"></i>
-        <span><strong>توصیه قطب‌نما:</strong> برای کاهش مصرف باتری و جلوگیری از داغ شدن گوشی در جلسات طولانی، استفاده از حالت تیره پیشنهاد می‌شود.</span>
+        <span class="sp-notice-text"><strong>توصیه قطب‌نما:</strong> برای کاهش مصرف باتری و جلوگیری از داغ شدن گوشی در جلسات طولانی، استفاده از حالت تیره پیشنهاد می‌شود.</span>
+        <button type="button" class="sp-close-inline" onclick="ProctorModule.dismissLightWarning()" aria-label="بستن تذکر">
+            <i data-lucide="x" class="icon-sm"></i>
+        </button>
     </div>
 
     <!-- بنر خطا / پیام سیستم -->
     <div id="spAlertBanner" class="sp-notice-banner sp-notice-danger" style="display: none;" role="alert">
         <i data-lucide="alert-triangle" class="icon sp-notice-icon"></i>
-        <span id="spAlertText"></span>
+        <div class="sp-notice-text">
+            <div id="spAlertText"></div>
+            <small id="spAlertTech" class="sp-tech-code" dir="ltr" style="display: none;"></small>
+        </div>
         <button type="button" class="sp-close-inline" onclick="ProctorModule.hideAlert()" aria-label="بستن">
             <i data-lucide="x" class="icon-sm"></i>
         </button>
@@ -1373,12 +1379,12 @@
         <div class="kpi-card">
             <div class="kpi-top"><span>امتیاز تمرکز</span><i data-lucide="activity" class="icon-sm primary-text"></i></div>
             <div class="kpi-val sp-mono primary-text" id="spFocusScore" dir="ltr">100%</div>
-            <div class="kpi-sub" id="spFocusGrade">عالی</div>
+            <div class="kpi-sub" id="spFocusGrade">سقف فعلی: 100%</div>
         </div>
         <div class="kpi-card">
-            <div class="kpi-top"><span>اخطارهای ثبت‌شده</span><i data-lucide="shield-alert" class="icon-sm danger-text"></i></div>
+            <div class="kpi-top"><span>اخطارها</span><i data-lucide="shield-alert" class="icon-sm danger-text"></i></div>
             <div class="kpi-val sp-mono danger-text" id="spViolationCount" dir="ltr">0</div>
-            <div class="kpi-sub">بدون ارسال تصویر</div>
+            <div class="kpi-sub">هر خطا: ۰.۵٪ کاهش سقف</div>
         </div>
         <div class="kpi-card">
             <div class="kpi-top"><span>وضعیت مراقب</span><i data-lucide="eye" class="icon-sm gold-text"></i></div>
@@ -1390,7 +1396,7 @@
     <!-- قاب دوربین و نمایشگر زنده -->
     <div class="card-box sp-camera-card">
         <div id="spViewportFrame" class="sp-viewport-frame">
-            <video id="spVideo" class="sp-video sp-mirror" autoplay playsinline muted></video>
+            <video id="spVideo" class="sp-video sp-mirror" autoplay playsinline muted webkit-playsinline></video>
             <canvas id="spCanvas" class="sp-canvas"></canvas>
 
             <!-- وضعیت آماده به کار -->
@@ -1398,7 +1404,7 @@
                 <div class="modal-icon-ring"><i data-lucide="camera" class="icon-lg"></i></div>
                 <h3 class="sp-overlay-title">مراقب آماده پایش است</h3>
                 <p class="sp-overlay-desc">
-                    دوربین با رزولوشن سبک ۴۸۰×۳۶۰ باز می‌شود. هیچ تصویر یا ویدیویی ذخیره یا ارسال نمی‌شود.
+                    دوربین با رزولوشن سبک باز می‌شود و هیچ تصویر یا ویدیویی ذخیره یا ارسال نمی‌شود.
                 </p>
                 <button type="button" class="btn-primary-full sp-start-hero-btn" onclick="ProctorModule.startCamera()">
                     <i data-lucide="play" class="icon-sm"></i>
@@ -1406,10 +1412,21 @@
                 </button>
             </div>
 
-            <!-- وضعیت بارگذاری مدل‌ها -->
-            <div id="spLoadingOverlay" class="sp-overlay" style="display: none;">
-                <div class="spinner"></div>
-                <div id="spLoadingText" class="loader-text">در حال بارگذاری مدل‌های سبک مراقب...</div>
+            <!-- لایه اتصال مجدد (در صورت قطع دوربین بعد از قفل صفحه سافاری) -->
+            <div id="spReconnectOverlay" class="sp-overlay" style="display: none;">
+                <div class="modal-icon-ring gold"><i data-lucide="refresh-cw" class="icon-lg"></i></div>
+                <h3 class="sp-overlay-title">دوربین پس از بازگشت متوقف شد</h3>
+                <p class="sp-overlay-desc">برای ادامه پایش زنده، روی دکمه زیر بزنید تا دوربین مجدداً متصل شود.</p>
+                <button type="button" class="btn-primary-full sp-start-hero-btn" onclick="ProctorModule.reconnectCamera()">
+                    <i data-lucide="camera" class="icon-sm"></i>
+                    <span>اتصال مجدد دوربین</span>
+                </button>
+            </div>
+
+            <!-- نوار بارگذاری سبک مدل‌ها (بدون مسدود کردن پیش‌نمایش دوربین) -->
+            <div id="spModelLoadingPill" class="sp-model-loading-pill" style="display: none;">
+                <span class="sp-mini-spin"></span>
+                <span id="spLoadingText">در حال آماده‌سازی مدل‌های هوشمند...</span>
             </div>
 
             <!-- لایه استراحت مجاز -->
@@ -1488,10 +1505,16 @@
             <span class="toggle-label"><i data-lucide="users" class="icon-sm indigo-text"></i> هشدار حضور نفر اضافه در کادر</span>
             <span class="toggle-switch"><input type="checkbox" id="spRuleMultiFace" checked onchange="ProctorModule.syncRule('multiFace', this.checked)"><span class="toggle-slider"></span></span>
         </label>
-        <label class="toggle-row">
+        <div class="toggle-row static" style="margin-bottom: 10px;">
             <span class="toggle-label"><i data-lucide="volume-2" class="icon-sm primary-text"></i> صدای بوق هشدار (آلارم)</span>
-            <span class="toggle-switch"><input type="checkbox" id="spRuleSound" checked onchange="ProctorModule.syncRule('sound', this.checked)"><span class="toggle-slider"></span></span>
-        </label>
+            <div class="sp-sound-controls">
+                <button type="button" class="sp-compact-btn" onclick="ProctorModule.testSound()">تست صدا</button>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="spRuleSound" checked onchange="ProctorModule.syncRule('sound', this.checked)">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+        </div>
 
         <div class="slider-group" style="margin-bottom: 0;">
             <div class="slider-header">
@@ -1502,20 +1525,21 @@
         </div>
     </div>
 
-    <!-- گزارش متنی تخلفات و ثبت در دیتابیس -->
+    <!-- گزارش متنی جلسه و تاریخچه محلی -->
     <div class="section-title">
         <span class="bar"></span>
         <i data-lucide="file-text" class="icon-sm"></i>
-        <span>گزارش متنی جلسه و ثبت در پرونده</span>
+        <span>گزارش جلسه و تاریخچه محلی</span>
     </div>
     <div class="card-box">
-        <div class="card-header-row">
-            <span class="muted-desc" style="margin-bottom:0;">فقط گزارش متنی (زمان و نوع اخطار) به دیتابیس ارسال می‌شود.</span>
+        <div class="sp-log-header">
+            <span class="muted-desc" style="margin-bottom: 0;">گزارش جلسات فعلاً به‌صورت متنی روی دستگاه ذخیره می‌شود.</span>
             <div class="sp-log-actions">
-                <button type="button" class="btn-copy-inline" onclick="ProctorModule.syncSessionToSupabase('manual')">
-                    <i data-lucide="cloud-upload" class="icon-sm"></i><span>ذخیره در پرونده</span>
+                <button type="button" class="sp-compact-btn sp-compact-primary" onclick="ProctorModule.saveSessionLocally('manual')">
+                    <i data-lucide="bookmark-check" class="icon-sm"></i>
+                    <span>ذخیره جلسه</span>
                 </button>
-                <button type="button" class="del-icon-btn" onclick="ProctorModule.resetSession()" title="ریست جلسه">
+                <button type="button" class="del-icon-btn sp-icon-compact" onclick="ProctorModule.resetSession()" title="ریست جلسه">
                     <i data-lucide="rotate-ccw" class="icon-sm"></i>
                 </button>
             </div>
@@ -1523,6 +1547,15 @@
 
         <div id="spViolationLogList" class="sp-log-list">
             <div class="sp-log-empty">هنوز هیچ اخطاری ثبت نشده است. با تمرکز ادامه دهید!</div>
+        </div>
+
+        <!-- تاریخچه جلسات ذخیره‌شده در حافظه گوشی -->
+        <div id="spLocalHistoryWrap" class="sp-history-wrap" style="display: none;">
+            <div class="sp-history-head">
+                <span>جلسات ذخیره‌شده اخیر (روی دستگاه)</span>
+                <button type="button" class="link-btn" style="font-size: 11px;" onclick="ProctorModule.clearLocalHistory()">پاک کردن تاریخچه</button>
+            </div>
+            <div id="spLocalHistoryList" class="sp-history-list"></div>
         </div>
     </div>
 </section>
