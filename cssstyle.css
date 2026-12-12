@@ -1743,13 +1743,24 @@ input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer
     display: flex;
     align-items: flex-start;
     gap: 10px;
-    padding: 12px 14px;
+    padding: 11px 13px;
     border-radius: 16px;
     font-size: 12px;
     font-weight: 700;
     line-height: 1.75;
     margin-bottom: 14px;
     border: 1.5px solid var(--border);
+}
+.sp-notice-text {
+    flex: 1;
+    min-width: 0;
+}
+.sp-tech-code {
+    display: block;
+    margin-top: 4px;
+    font-size: 10.5px;
+    opacity: 0.8;
+    font-family: ui-monospace, monospace;
 }
 .sp-notice-warn {
     background: var(--gold-fade);
@@ -1763,12 +1774,17 @@ input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer
     color: var(--danger);
 }
 .sp-close-inline {
-    margin-right: auto;
-    background: transparent;
-    border: none;
-    color: inherit;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
-    padding: 2px;
+    flex-shrink: 0;
 }
 
 /* قاب دوربین */
@@ -1819,32 +1835,60 @@ input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: 20px;
+    padding: 18px;
     z-index: 10;
 }
 .sp-overlay-title {
-    font-size: 15.5px;
+    font-size: 15px;
     font-weight: 900;
     color: #f1f5f9;
     margin-bottom: 6px;
 }
 .sp-overlay-desc {
-    font-size: 12px;
+    font-size: 11.5px;
     color: #94a3b8;
-    max-width: 340px;
-    margin-bottom: 16px;
+    max-width: 320px;
+    margin-bottom: 14px;
     line-height: 1.7;
 }
 .sp-start-hero-btn {
-    max-width: 280px;
+    max-width: 260px;
     flex: 0 0 auto;
 }
 .sp-break-digits {
-    font-size: 38px;
+    font-size: 36px;
     font-weight: 900;
     color: var(--gold);
     font-family: ui-monospace, monospace;
     margin-bottom: 8px;
+}
+
+/* کپسول لودینگ مدل روی تصویر زنده */
+.sp-model-loading-pill {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 11;
+    background: rgba(14, 21, 20, 0.88);
+    border: 1px solid var(--primary);
+    color: #f1f5f9;
+    padding: 7px 14px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+.sp-mini-spin {
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(119, 187, 169, 0.3);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
 }
 
 /* نوار HUD بالای تصویر */
@@ -1886,7 +1930,7 @@ input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer
     color: #fff;
 }
 .sp-hud-warn {
-    background: rgba(245, 158, 11, 0.9);
+    background: rgba(245, 158, 11, 0.92);
     border-color: rgba(255, 255, 255, 0.3);
     color: #0f172a;
 }
@@ -1943,17 +1987,62 @@ input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer
     box-shadow: 0 8px 20px var(--danger-fade) !important;
 }
 
-/* گزارش متنی تخلفات */
+/* کنترل تست صدا و دکمه‌های جمع‌وجور */
+.sp-sound-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.sp-compact-btn {
+    background: var(--surface);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    padding: 6px 11px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    transition: 0.2s;
+}
+.sp-compact-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+.sp-compact-primary {
+    background: var(--primary-fade);
+    color: var(--primary);
+    border-color: var(--primary);
+}
+.sp-icon-compact {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 10px !important;
+}
+
+/* گزارش متنی تخلفات و تاریخچه محلی */
+.sp-log-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+}
 .sp-log-actions {
     display: flex;
     align-items: center;
     gap: 6px;
+    flex-shrink: 0;
 }
 .sp-log-list {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    max-height: 230px;
+    max-height: 220px;
     overflow-y: auto;
 }
 .sp-log-empty {
@@ -1961,7 +2050,7 @@ input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer
     color: var(--text-muted);
     font-size: 12px;
     font-weight: 700;
-    padding: 18px 10px;
+    padding: 16px 10px;
     border: 1.5px dashed var(--border);
     border-radius: 14px;
 }
@@ -1970,10 +2059,10 @@ input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    padding: 10px 12px;
+    padding: 9px 11px;
     background: var(--surface-2);
     border: 1px solid var(--border);
-    border-radius: 13px;
+    border-radius: 12px;
     font-size: 11.5px;
 }
 .sp-log-main {
@@ -1983,9 +2072,9 @@ input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer
     min-width: 0;
 }
 .sp-log-badge {
-    padding: 3px 8px;
-    border-radius: 8px;
-    font-size: 10.5px;
+    padding: 3px 7px;
+    border-radius: 7px;
+    font-size: 10px;
     font-weight: 900;
     white-space: nowrap;
 }
@@ -2001,9 +2090,41 @@ input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer
 }
 .sp-log-time {
     color: var(--text-muted);
-    font-size: 11px;
+    font-size: 10.5px;
     font-family: ui-monospace, monospace;
     flex-shrink: 0;
+}
+
+.sp-history-wrap {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border);
+}
+.sp-history-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+}
+.sp-history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.sp-history-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 11px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    font-size: 11px;
+    font-weight: 700;
 }
 
 @media (max-width: 600px) {
@@ -2015,5 +2136,13 @@ input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer
         flex: 1 1 40%;
         font-size: 12px;
         padding: 10px;
+    }
+    .sp-log-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+    .sp-log-actions {
+        justify-content: flex-end;
     }
 }
