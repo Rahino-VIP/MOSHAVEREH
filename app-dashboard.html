@@ -759,42 +759,38 @@
         </div>
     </div>
 
-    <!-- مودال اعلام عدم حضور VIP -->
-    <div class="modal-overlay" id="vipAbsenceModal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <div class="modal-title">اعلام عدم حضور (آزادسازی ظرفیت)</div>
-                <button class="close-btn" onclick="closeVipAbsenceModal()">X</button>
-            </div>
-            <div style="font-size: 12px; color: var(--text-muted); line-height: 1.7;">
-                روزهایی که در پانسیون حضور ندارید را آزاد کنید. در صورت رزرو و حضور دانش‌آموز روزانه، سهم شما به کیف پولتان واریز می‌شود.
-            </div>
-            
-            <div class="form-group" style="margin-bottom: 12px;">
-                <label style="font-size: 11px; font-weight: bold; display: block; margin-bottom: 6px;">انتخاب تاریخ (۱۴ روز آینده):</label>
-                <select id="vipAbsDate" class="form-input" style="padding: 12px; font-size: 13px;"></select>
-            </div>
+    <!-- مودال اعلام عدم حضور VIP (تقویم چندانتخابی) -->
+<div class="modal-overlay" id="vipAbsenceModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <div class="modal-title">اعلام عدم حضور (آزادسازی ظرفیت)</div>
+            <button class="close-btn" onclick="closeVipAbsenceModal()">X</button>
+        </div>
+        <div style="font-size: 12px; color: var(--text-muted); line-height: 1.7;">
+            روزهایی که در پانسیون حضور ندارید را از تقویم انتخاب کنید. در صورت رزرو و حضور دانش‌آموز روزانه، سهم شما به کیف پولتان واریز می‌شود.
+        </div>
 
-            <div class="form-group" style="margin-bottom: 12px;">
-                <label style="font-size: 11px; font-weight: bold; display: block; margin-bottom: 6px;">نوع آزادسازی:</label>
-                <select id="vipAbsType" class="form-input" style="padding: 12px; font-size: 13px;" onchange="toggleFriendPhoneInput()">
-                    <option value="public">عمومی (برای همه دانش‌آموزان روزانه)</option>
-                    <option value="private">اختصاصی (فقط برای دوست من)</option>
-                </select>
-            </div>
+        <div class="calendar-grid" id="vipAbsenceGrid" style="max-height: 240px; margin-bottom: 10px;"></div>
 
-            <div class="form-group" id="vipFriendPhoneGroup" style="display: none; margin-bottom: 12px;">
-                <input type="tel" id="vipFriendPhone" class="form-input" placeholder="شماره موبایل دوست (مثال: 09123456789)" maxlength="11" style="direction: ltr;">
-            </div>
-
-            <button class="btn-submit" style="padding: 14px;" onclick="submitVipAbsence()">ثبت عدم حضور</button>
-
-            <div style="margin-top: 20px; border-top: 1px dashed var(--glass-border); padding-top: 15px;">
-                <div style="font-size: 13px; font-weight: 900; margin-bottom: 10px;">تاریخ‌های اعلام‌شده شما:</div>
-                <div id="vipReleasedList" class="history-list"></div>
+        <!-- گزینه اختیاری اختصاصی برای دوست -->
+        <div style="background: var(--glass-highlight); border: 1px dashed var(--glass-border); padding: 12px; border-radius: 14px;">
+            <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 12px; font-weight: bold;">
+                <input type="checkbox" id="chkVipPrivate" onchange="toggleFriendPhoneInput()" style="width: 17px; height: 17px; accent-color: var(--primary);">
+                <span>آزادسازی اختصاصی برای دوست (اختیاری)</span>
+            </label>
+            <div id="vipFriendPhoneGroup" style="display: none; margin-top: 10px;">
+                <input type="tel" id="vipFriendPhone" class="form-input" placeholder="شماره موبایل دوست (مثال: 09123456789)" maxlength="11" style="direction: ltr; padding: 12px; font-size: 13px;">
             </div>
         </div>
+
+        <button class="btn-submit" id="btnSubmitVipAbs" style="padding: 14px;" onclick="submitVipAbsence()" disabled>ثبت عدم حضور (۰ روز)</button>
+
+        <div style="margin-top: 15px; border-top: 1px dashed var(--glass-border); padding-top: 15px;">
+            <div style="font-size: 13px; font-weight: 900; margin-bottom: 10px;">تاریخ‌های اعلام‌شده شما:</div>
+            <div id="vipReleasedList" class="history-list"></div>
+        </div>
     </div>
+</div>
 
     <!-- مودال اعلام حضور طرح دانش‌آموزی -->
     <div class="modal-overlay" id="studentPlanModal">
