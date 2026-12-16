@@ -2000,7 +2000,6 @@ async function makeSlotPublic(slotId) {
     await supabaseClient.from('pan_released_slots').update({ release_type: 'public', target_friend_phone: null }).eq('id', slotId).eq('status', 'available');
     await loadMyReleasedSlots();
 }
-
 // ==========================================
 // 📆 تقویم اعلام حضور طرح دانش‌آموزی (۱۵ روزه)
 // ==========================================
