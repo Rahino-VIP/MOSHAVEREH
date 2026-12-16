@@ -1840,38 +1840,93 @@ function copyReferral() {
 }
 
 // ==========================================
-// 🏖️ مدیریت عدم حضور VIP (آزادسازی ظرفیت)
+// 🏖️ مدیریت عدم حضور VIP (تقویم چندانتخابی)
 // ==========================================
+let vipSelectedDays = [];
+let vipAlreadyReleasedDates = [];
+
 async function openVipAbsenceModal() {
     document.getElementById('vipAbsenceModal').style.display = 'flex';
-    const sel = document.getElementById('vipAbsDate');
-    sel.innerHTML = '';
+    vipSelectedDays = [];
+    document.getElementById('chkVipPrivate').checked = false;
+    document.getElementById('vipFriendPhoneGroup').style.display = 'none';
+    document.getElementById('vipFriendPhone').value = '';
+    await loadMyReleasedSlots();
+}
+
+function closeVipAbsenceModal() {
+    document.getElementById('vipAbsenceModal').style.display = 'none';
+}
+
+function toggleFriendPhoneInput() {
+    const isPrivate = document.getElementById('chkVipPrivate').checked;
+    document.getElementById('vipFriendPhoneGroup').style.display = isPrivate ? 'block' : 'none';
+}
+
+function renderVipAbsenceGrid() {
+    const grid = document.getElementById('vipAbsenceGrid');
+    grid.innerHTML = '';
+
     for (let i = 0; i < 14; i++) {
         let d = new Date(); d.setDate(d.getDate() + i);
         let shamsi = getShamsiDateSafe(d).replace(/\//g, '-');
         let miladi = d.toLocaleDateString('en-CA', { timeZone: 'Asia/Tehran' });
         const dayName = new Intl.DateTimeFormat('fa-IR', { weekday: 'long' }).format(d);
-        sel.innerHTML += `<option value="${shamsi}|${miladi}">${dayName} - ${shamsi.replace(/-/g, '/')}</option>`;
+
+        let isAlreadyReleased = vipAlreadyReleasedDates.includes(shamsi);
+        let isSelected = vipSelectedDays.some(item => item.shamsi === shamsi);
+
+        let cardClass = 'cal-card';
+        let statusText = 'انتخاب';
+        let onclickAttr = '';
+
+        if (isAlreadyReleased) {
+            cardClass += ' past-booked';
+            statusText = 'ثبت شده';
+        } else {
+            cardClass += ' available' + (isSelected ? ' selected' : '');
+            statusText = isSelected ? 'عدم حضور' : 'آزادسازی';
+            onclickAttr = `onclick="toggleVipAbsenceDate('${shamsi}', '${miladi}')"`;
+        }
+
+        grid.innerHTML += `
+            <div class="${cardClass}" ${onclickAttr}>
+                <div class="cal-day">${dayName}</div>
+                <div class="cal-date">${shamsi.replace(/-/g, '/').substring(5)}</div>
+                <div class="cal-cap">${statusText}</div>
+            </div>`;
     }
-    await loadMyReleasedSlots();
+
+    const btn = document.getElementById('btnSubmitVipAbs');
+    btn.disabled = vipSelectedDays.length === 0;
+    btn.innerText = vipSelectedDays.length > 0
+        ? `ثبت عدم حضور (${vipSelectedDays.length} روز)`
+        : 'ثبت عدم حضور (۰ روز)';
 }
 
-function closeVipAbsenceModal() { document.getElementById('vipAbsenceModal').style.display = 'none'; }
-
-function toggleFriendPhoneInput() {
-    const type = document.getElementById('vipAbsType').value;
-    document.getElementById('vipFriendPhoneGroup').style.display = (type === 'private') ? 'block' : 'none';
+function toggleVipAbsenceDate(shamsi, miladi) {
+    const exists = vipSelectedDays.some(item => item.shamsi === shamsi);
+    if (exists) {
+        vipSelectedDays = vipSelectedDays.filter(item => item.shamsi !== shamsi);
+    } else {
+        vipSelectedDays.push({ shamsi, miladi });
+    }
+    renderVipAbsenceGrid();
 }
 
 async function loadMyReleasedSlots() {
     const container = document.getElementById('vipReleasedList');
     container.innerHTML = '<div style="text-align:center; font-size:12px;">در حال بارگذاری...</div>';
+
     const { data, error } = await supabaseClient
         .from('pan_released_slots')
         .select('*')
         .eq('owner_phone', currentUser.phone_number)
         .neq('status', 'cancelled')
         .order('target_date', { ascending: false });
+
+    vipAlreadyReleasedDates = data ? data.map(s => s.target_date) : [];
+    renderVipAbsenceGrid();
 
     if (error || !data || data.length === 0) {
         container.innerHTML = '<div style="text-align:center; font-size:12px; color:var(--text-muted);">موردی ثبت نشده است.</div>';
@@ -1907,24 +1962,30 @@ async function loadMyReleasedSlots() {
 }
 
 async function submitVipAbsence() {
-    const val = document.getElementById('vipAbsDate').value;
-    const [targetDate, targetMiladi] = val.split('|');
-    const releaseType = document.getElementById('vipAbsType').value;
+    if (vipSelectedDays.length === 0) return;
+    const isPrivate = document.getElementById('chkVipPrivate').checked;
     const friendPhone = toEngDigits(document.getElementById('vipFriendPhone').value.trim());
 
-    if (releaseType === 'private' && friendPhone.length < 10) return alert('شماره موبایل دوست نامعتبر است.');
+    if (isPrivate && friendPhone.length < 10) return alert('شماره موبایل دوست نامعتبر است.');
+
+    const rows = vipSelectedDays.map(item => ({
+        owner_phone: currentUser.phone_number,
+        target_date: item.shamsi,
+        target_date_miladi: item.miladi,
+        release_type: isPrivate ? 'private' : 'public',
+        target_friend_phone: isPrivate ? friendPhone : null
+    }));
 
     document.getElementById('mainLoader').style.display = 'flex';
-    const { error } = await supabaseClient.from('pan_released_slots').insert([{
-        owner_phone: currentUser.phone_number,
-        target_date: targetDate,
-        target_date_miladi: targetMiladi,
-        release_type: releaseType,
-        target_friend_phone: releaseType === 'private' ? friendPhone : null
-    }]);
+    const { error } = await supabaseClient.from('pan_released_slots').insert(rows);
     document.getElementById('mainLoader').style.display = 'none';
 
-    if (error) return alert('این تاریخ قبلاً توسط شما ثبت شده است یا خطایی رخ داد.');
+    if (error) return alert('خطا در ثبت عدم حضور. لطفاً دوباره تلاش کنید.');
+
+    vipSelectedDays = [];
+    document.getElementById('chkVipPrivate').checked = false;
+    document.getElementById('vipFriendPhoneGroup').style.display = 'none';
+    document.getElementById('vipFriendPhone').value = '';
     alert('✅ عدم حضور شما ثبت و ظرفیت آزاد شد.');
     await loadMyReleasedSlots();
 }
