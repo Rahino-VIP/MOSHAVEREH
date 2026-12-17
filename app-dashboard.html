@@ -394,20 +394,98 @@
                 </div>
 
                 <div id="activeSubGateway" style="display: none;">
-                    <div style="font-size: 15px; font-weight: 900; color: var(--text-main); margin-bottom: 15px; display:flex; align-items:center; gap:5px;">اشتراک‌های فعال شما</div>
-                    <div id="gwCardContainer"></div>
-                    <div class="dashed-add-box" onclick="alert('در آپدیت بعدی فرم فروشگاه باز می‌شود.')">
-                        <span style="font-size: 24px; color: #a855f7;">+</span> افزودن طرح مشاوره به اکانت
-                    </div>
-                    <button id="btnVipAbsence" class="btn-gw" style="display: none; background: linear-gradient(135deg, #f59e0b, #d97706);" onclick="openVipAbsenceModal()">
-                        اعلام عدم حضور (آزادسازی ظرفیت)
-                    </button>
-                    <button id="btnStudentPlanDays" class="btn-gw" style="display: none; background: linear-gradient(135deg, #3b82f6, #2563eb);" onclick="openStudentPlanModal()">
-                        تقویم اعلام حضور (طرح ۱۵ روزه)
-                    </button>
-                    <button class="btn-gw store" onclick="openRenewal()">تمدید همین طرح</button>
-                    <button class="btn-gw trade" style="background: var(--danger); box-shadow: 0 8px 20px rgba(239, 68, 68, 0.2);" onclick="openCancellation()">درخواست لغو قرارداد</button>
-                </div>
+    <div style="font-size: 15px; font-weight: 900; color: var(--text-main); margin-bottom: 15px;">اشتراک‌های فعال شما</div>
+    <div id="gwCardContainer"></div>
+
+    <!-- دعوت‌نامه‌های اختصاصی CIP (برای VIP و دانش‌آموزی که تب روزانه ندارند) -->
+    <div id="myPrivateInvitesBox" style="display: none; margin-bottom: 15px; padding: 14px; border-radius: 18px; background: #141e2e; border: 1px solid rgba(230, 115, 129, 0.45);">
+        <div style="font-size: 13px; font-weight: 900; color: var(--accent); margin-bottom: 10px;">دعوت‌نامه‌های اختصاصی رزرو برای شما</div>
+        <div id="myPrivateInvitesList" class="history-list"></div>
+    </div>
+
+    <div class="dashed-add-box" onclick="showToast('بخش مشاوره در آپدیت بعدی فعال می‌شود.', 'info')">
+        <span style="font-size: 24px; color: #a855f7;">+</span> افزودن طرح مشاوره به اکانت
+    </div>
+
+    <button id="btnVipAbsence" class="btn-gw" style="display: none; background: linear-gradient(135deg, #f59e0b, #d97706);" onclick="toggleMonthlyDrawer('vipAbsenceDrawer')">
+        اعلام عدم حضور (آزادسازی ظرفیت)
+    </button>
+    <button id="btnCipInvite" class="btn-gw" style="display: none; background: linear-gradient(135deg, #ec4899, #be185d);" onclick="toggleMonthlyDrawer('cipInviteDrawer')">
+        دعوت اختصاصی دوست (رزرو CIP)
+    </button>
+    <button id="btnStudentPlanDays" class="btn-gw" style="display: none; background: linear-gradient(135deg, #3b82f6, #2563eb);" onclick="toggleMonthlyDrawer('studentPlanDrawer')">
+        تقویم اعلام حضور (طرح ۱۵ روزه)
+    </button>
+
+    <button class="btn-gw store" onclick="openRenewal()">تمدید همین طرح</button>
+    <button class="btn-gw trade" style="background: var(--danger); box-shadow: 0 8px 20px rgba(239, 68, 68, 0.2);" onclick="openCancellation()">درخواست لغو قرارداد</button>
+
+    <!-- پنل کشویی ۱: اعلام عدم حضور VIP (تقویم ۷ ستونه) -->
+    <div id="vipAbsenceDrawer" class="inline-drawer-panel">
+        <div class="drawer-header">
+            <div class="drawer-title">اعلام عدم حضور (آزادسازی ظرفیت)</div>
+            <button class="close-btn" onclick="toggleMonthlyDrawer('vipAbsenceDrawer')">X</button>
+        </div>
+        <div style="font-size: 11.5px; color: #cbd5e1; line-height: 1.7; margin-bottom: 6px;">
+            روزهایی که در پانسیون نیستید را انتخاب کنید. پس از رزرو و تأیید حضور، سهم شما به کیف پولتان واریز می‌شود.
+        </div>
+        <div class="compact-cal-grid" id="vipAbsenceGrid"></div>
+
+        <div style="background: rgba(255,255,255,0.05); border: 1px dashed rgba(255,255,255,0.2); padding: 10px 12px; border-radius: 12px; margin-bottom: 12px;">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; font-weight: bold; color: #f8fafc;">
+                <input type="checkbox" id="chkVipPrivate" onchange="toggleFriendPhoneInput()" style="width: 16px; height: 16px; accent-color: var(--primary);">
+                <span>آزادسازی اختصاصی برای دوست (اختیاری)</span>
+            </label>
+            <div id="vipFriendPhoneGroup" style="display: none; margin-top: 8px;">
+                <input type="tel" id="vipFriendPhone" class="form-input" placeholder="شماره موبایل دوست (09123456789)" maxlength="11" style="direction: ltr; padding: 10px; font-size: 13px;">
+            </div>
+        </div>
+
+        <button class="btn-submit" id="btnSubmitVipAbs" style="padding: 13px; font-size: 13px;" onclick="submitVipAbsence()" disabled>ثبت عدم حضور (۰ روز)</button>
+
+        <div style="margin-top: 15px; border-top: 1px dashed rgba(255,255,255,0.15); padding-top: 12px;">
+            <div style="font-size: 12px; font-weight: 900; color: #f8fafc; margin-bottom: 8px;">تاریخ‌های اعلام‌شده شما:</div>
+            <div id="vipReleasedList" class="history-list"></div>
+        </div>
+    </div>
+
+    <!-- پنل کشویی ۲: دعوت اختصاصی دوست برای CIP (تقویم ۷ ستونه) -->
+    <div id="cipInviteDrawer" class="inline-drawer-panel">
+        <div class="drawer-header">
+            <div class="drawer-title">دعوت اختصاصی دوست (میز CIP)</div>
+            <button class="close-btn" onclick="toggleMonthlyDrawer('cipInviteDrawer')">X</button>
+        </div>
+        <div style="font-size: 11.5px; color: #cbd5e1; line-height: 1.7; margin-bottom: 6px;">
+            فقط شماره موبایل معرفی‌شده اجازه رزرو دارد و مسئولیت حضور دوست با صاحب اشتراک CIP است.
+        </div>
+        <div class="compact-cal-grid" id="cipInviteGrid"></div>
+        <div class="form-group" style="margin-bottom: 12px;">
+            <input type="tel" id="cipFriendPhone" class="form-input" placeholder="شماره موبایل دوست (09123456789)" maxlength="11" style="direction: ltr; padding: 12px; font-size: 13px;">
+        </div>
+        <button class="btn-submit" id="btnSubmitCipInvite" style="padding: 13px; font-size: 13px; background: linear-gradient(135deg, #ec4899, #be185d);" onclick="submitCipInvite()" disabled>ثبت دعوت اختصاصی (۰ روز)</button>
+
+        <div style="margin-top: 15px; border-top: 1px dashed rgba(255,255,255,0.15); padding-top: 12px;">
+            <div style="font-size: 12px; font-weight: 900; color: #f8fafc; margin-bottom: 8px;">دعوت‌های ثبت‌شده شما:</div>
+            <div id="cipReleasedList" class="history-list"></div>
+        </div>
+    </div>
+
+    <!-- پنل کشویی ۳: تقویم اعلام حضور طرح دانش‌آموزی (۱۵ روزه، تقویم ۷ ستونه) -->
+    <div id="studentPlanDrawer" class="inline-drawer-panel">
+        <div class="drawer-header">
+            <div class="drawer-title">تقویم اعلام حضور (طرح ۱۵ روزه)</div>
+            <button class="close-btn" onclick="toggleMonthlyDrawer('studentPlanDrawer')">X</button>
+        </div>
+        <div id="studentPlanQuotaInfo" style="font-size: 12px; font-weight: bold; color: #6ee7b7; background: rgba(16, 185, 129, 0.14); padding: 10px; border-radius: 12px; text-align: center; margin-bottom: 8px;">
+            در حال محاسبه سهمیه...
+        </div>
+        <div style="font-size: 11px; color: #cbd5e1; line-height: 1.7; margin-bottom: 6px;">
+            از امروز تا ۱۴ روز آینده می‌توانید روزهای حضورتان را انتخاب کنید. لغو هر روز فقط تا حداقل ۲ روز قبل ممکن است.
+        </div>
+        <div class="compact-cal-grid" id="studentPlanGrid"></div>
+        <button class="btn-submit" style="padding: 13px; font-size: 13px;" onclick="saveStudentPlanDays()">ذخیره برنامه حضور</button>
+    </div>
+</div>
 
                 <div id="noSubGateway" style="display: none;">
                     <div class="dashed-add-box" style="border-color: var(--primary); color: var(--primary); background: var(--primary-fade); cursor: default;">
@@ -759,57 +837,6 @@
             </div>
             <div id="cancelModalBody" style="font-size:13px; line-height:1.8; margin-top: 10px;"></div>
             <button class="btn-submit" style="background: var(--danger); margin-top: 15px; box-shadow: 0 10px 25px rgba(239, 68, 68, 0.3);" onclick="submitCancellation()">تایید و ارسال درخواست لغو</button>
-        </div>
-    </div>
-
-    <!-- مودال اعلام عدم حضور VIP (تقویم چندانتخابی) -->
-<div class="modal-overlay" id="vipAbsenceModal">
-    <div class="modal-content">
-        <div class="modal-header">
-            <div class="modal-title">اعلام عدم حضور (آزادسازی ظرفیت)</div>
-            <button class="close-btn" onclick="closeVipAbsenceModal()">X</button>
-        </div>
-        <div style="font-size: 12px; color: var(--text-muted); line-height: 1.7;">
-            روزهایی که در پانسیون حضور ندارید را از تقویم انتخاب کنید. در صورت رزرو و حضور دانش‌آموز روزانه، سهم شما به کیف پولتان واریز می‌شود.
-        </div>
-
-        <div class="calendar-grid" id="vipAbsenceGrid" style="max-height: 240px; margin-bottom: 10px;"></div>
-
-        <!-- گزینه اختیاری اختصاصی برای دوست -->
-        <div style="background: var(--glass-highlight); border: 1px dashed var(--glass-border); padding: 12px; border-radius: 14px;">
-            <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 12px; font-weight: bold;">
-                <input type="checkbox" id="chkVipPrivate" onchange="toggleFriendPhoneInput()" style="width: 17px; height: 17px; accent-color: var(--primary);">
-                <span>آزادسازی اختصاصی برای دوست (اختیاری)</span>
-            </label>
-            <div id="vipFriendPhoneGroup" style="display: none; margin-top: 10px;">
-                <input type="tel" id="vipFriendPhone" class="form-input" placeholder="شماره موبایل دوست (مثال: 09123456789)" maxlength="11" style="direction: ltr; padding: 12px; font-size: 13px;">
-            </div>
-        </div>
-
-        <button class="btn-submit" id="btnSubmitVipAbs" style="padding: 14px;" onclick="submitVipAbsence()" disabled>ثبت عدم حضور (۰ روز)</button>
-
-        <div style="margin-top: 15px; border-top: 1px dashed var(--glass-border); padding-top: 15px;">
-            <div style="font-size: 13px; font-weight: 900; margin-bottom: 10px;">تاریخ‌های اعلام‌شده شما:</div>
-            <div id="vipReleasedList" class="history-list"></div>
-        </div>
-    </div>
-</div>
-
-    <!-- مودال اعلام حضور طرح دانش‌آموزی -->
-    <div class="modal-overlay" id="studentPlanModal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <div class="modal-title">تقویم اعلام حضور (طرح ۱۵ روزه)</div>
-                <button class="close-btn" onclick="closeStudentPlanModal()">X</button>
-            </div>
-            <div id="studentPlanQuotaInfo" style="font-size: 12px; font-weight: bold; color: var(--primary); background: var(--primary-fade); padding: 10px; border-radius: 12px; text-align: center;">
-                در حال محاسبه سهمیه...
-            </div>
-            <div style="font-size: 11px; color: var(--text-muted); line-height: 1.6;">
-                روزهایی که قصد حضور دارید را انتخاب کنید. روزهایی که انتخاب نشوند، به عنوان ظرفیت آزاد پانسیون در نظر گرفته می‌شوند.
-            </div>
-            <div class="calendar-grid" id="studentPlanGrid" style="max-height: 260px;"></div>
-            <button class="btn-submit" style="padding: 14px;" onclick="saveStudentPlanDays()">ذخیره برنامه حضور</button>
         </div>
     </div>
     
