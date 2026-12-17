@@ -21,7 +21,7 @@ let base64Image = "";
 let appliedDiscountCode = "";
 let discountAmount = 0;
 let globalUserPastReservations = [];
-const pricingTiers = { 1: 200, 2: 190, 3: 180, 4: 175, 5: 170, 6: 160, 7: 155 };
+const pricingTiers = { 1: 250, 2: 235, 3: 220, 4: 210, 5: 200, 6: 190, 7: 180 };
 
 // متغیرهای سیستم جدید ظرفیت، کمد و تسویه اجباری کیف پول
 let panSettings = { owner_share_percent: 50, total_daily_lockers: 4, locker_daily_price: 30000, base_daily_capacity: 4 };
@@ -50,6 +50,22 @@ let currentPromoData = null;
 
 function copyToClipboard(text) {
     navigator.clipboard.writeText(text).then(() => alert('✅ با موفقیت کپی شد.'));
+}
+
+let toastTimer = null;
+function showToast(message, type = 'info') {
+    const el = document.getElementById('appToast');
+    const msgEl = document.getElementById('appToastMsg');
+    if (!el || !msgEl) {
+        alert(message);
+        return;
+    }
+    msgEl.innerHTML = message;
+    el.className = `app-toast ${type} show`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+        el.classList.remove('show');
+    }, 3400);
 }
 
 // ==========================================
@@ -400,7 +416,7 @@ function logout() {
 // ==========================================
 async function loadRealDashboardData(phone) {
     try {
-        const [userRes, pansionRes, consultRes, instRes, servicesRes, rulesRes, dailyRes, messagesRes, subsHistRes] = await Promise.all([
+        const [userRes, pansionRes, consultRes, instRes, servicesRes, rulesRes, dailyRes, notifRes, subsHistRes] = await Promise.all([
             supabaseClient.from('users').select('*').eq('phone_number', phone).single(),
             supabaseClient.from('pan_monthly_subs').select('*').eq('phone_number', phone).eq('status', 'active'),
             supabaseClient.from('subscriptions').select('*').eq('user_phone', phone).eq('status', 'active').eq('service_category', 'consult'),
@@ -408,12 +424,16 @@ async function loadRealDashboardData(phone) {
             supabaseClient.from('services').select('*').eq('category', 'pansion').eq('is_active', true),
             supabaseClient.from('terms_and_rules').select('*'),
             supabaseClient.from('pan_reservations').select('reserved_dates').eq('phone_number', phone),
-            supabaseClient.from('messages').select('*').eq('phone_number', phone).order('created_at', { ascending: false }),
+            supabaseClient.from('pan_notifications').select('*').eq('phone_number', phone).order('created_at', { ascending: false }),
             supabaseClient.from('pan_monthly_subs').select('id').eq('phone_number', phone)
         ]);
 
         document.getElementById('mainLoader').style.display = 'none';
-        if (userRes.error || !userRes.data) { alert('اطلاعات کاربری یافت نشد.'); logout(); return; }
+        if (userRes.error || !userRes.data) {
+            showToast('اطلاعات کاربری یافت نشد.', 'error');
+            logout();
+            return;
+        }
 
         currentUser = userRes.data;
         dbData.rules = rulesRes.data || [];
@@ -462,7 +482,7 @@ async function loadRealDashboardData(phone) {
         if (wBal >= 500000) document.getElementById('btnWithdraw').style.display = 'block';
 
         renderInstallments(installments);
-        renderMessages(messagesRes.data || []);
+        renderMessages(notifRes.data || []);
         initMonthlyBooking();
         renderProfile();
 
@@ -500,12 +520,13 @@ async function loadRealDashboardData(phone) {
             document.getElementById('uiConType').innerText = `طرح ${consult.service_type}`;
             if (consult.end_date) document.getElementById('uiConDays').innerText = getShamsiDateSafe(new Date(consult.end_date)).replace(/-/g, '/');
         }
-    } catch (error) { document.getElementById('mainLoader').style.display = 'none'; alert('خطا در دریافت اطلاعات.'); console.error(error); }
+    } catch (error) {
+        document.getElementById('mainLoader').style.display = 'none';
+        showToast('خطا در دریافت اطلاعات.', 'error');
+        console.error(error);
+    }
 }
 
-// ==========================================
-// 💡 پیام‌ها و پاداش سیستم معرف
-// ==========================================
 function renderMessages(messages) {
     const container = document.getElementById('messagesContainer');
     if (!messages || messages.length === 0) {
@@ -1094,7 +1115,16 @@ async function initializeBookingEngine() {
         ]);
 
         if (setRes.data) {
-            setRes.data.forEach(s => { panSettings[s.key] = Number(s.value); });
+            setRes.data.forEach(s => {
+                if (s.key === 'daily_pricing_tiers') {
+                    try {
+                        const parsed = typeof s.value === 'string' ? JSON.parse(s.value) : s.value;
+                        if (parsed && typeof parsed === 'object') pricingTiers = parsed;
+                    } catch (e) {}
+                } else {
+                    panSettings[s.key] = Number(s.value);
+                }
+            });
         }
 
         dailyCapacities = {};
@@ -1139,18 +1169,27 @@ function renderCalendar() {
         let cardClass = 'cal-card';
         let onclickEvent = '';
         let statusText = `${totalAvailable} نفر ظرفیت`;
-        let privateBadge = privRel > 0 ? `<div class="private-slot-badge">ظرفیت اختصاصی</div>` : '';
+        let privateLine = '';
 
-        if (isPastBooked) { cardClass += ' past-booked'; statusText = 'رزرو شما ✅'; privateBadge = ''; }
-        else if (totalAvailable <= 0) { cardClass += ' full'; statusText = 'تکمیل ❌'; }
-        else { cardClass += ' available'; onclickEvent = `onclick="toggleDate('${d.date}', this)"`; }
+        if (isPastBooked) {
+            cardClass += ' past-booked';
+            statusText = 'رزرو شما ✅';
+        } else if (totalAvailable <= 0) {
+            cardClass += ' full';
+            statusText = 'تکمیل ❌';
+        } else {
+            cardClass += ' available';
+            onclickEvent = `onclick="toggleDate('${d.date}', this)"`;
+            if (privRel > 0) {
+                privateLine = `<div class="private-slot-inline">اختصاصی (${privRel})</div>`;
+            }
+        }
 
         let displayDateStr = d.date.replace(/-/g, '/').substring(5);
-        grid.innerHTML += `<div class="${cardClass}" ${onclickEvent}>${privateBadge}<div class="cal-day">${d.dayName}</div><div class="cal-date">${displayDateStr}</div><div class="cal-cap">${statusText}</div></div>`;
+        grid.innerHTML += `<div class="${cardClass}" ${onclickEvent}><div class="cal-day">${d.dayName}</div><div class="cal-date">${displayDateStr}</div>${privateLine}<div class="cal-cap">${statusText}</div></div>`;
     });
     updatePricing();
 }
-
 function toggleDate(dateStr, element) {
     if (element.classList.contains('selected')) {
         element.classList.remove('selected');
@@ -1181,21 +1220,25 @@ function updatePricing() {
     let newSelectedDays = selectedNewDates.length;
     let totalD = activeBookedDaysInWindow + newSelectedDays;
 
-    let applicableRate = (totalD === 0) ? 0 : (totalD >= 8 ? 150 : pricingTiers[totalD]);
+    let applicableRate = 0;
+    if (totalD > 0) {
+        applicableRate = pricingTiers[totalD] || pricingTiers[8] || 180;
+    }
+
     let seatsTotal = (newSelectedDays * applicableRate) * 1000;
     let discountMsg = "";
 
     let isFirstEverDaily = (globalUserPastReservations.length === 0);
     if (isFirstEverDaily && newSelectedDays > 0) {
         seatsTotal -= 50000;
-        discountMsg += `🎁 ۵۰,۰۰۰ تومان هدیه اولین رزرو اعمال شد!<br>`;
+        discountMsg += `۵۰,۰۰۰ تومان هدیه اولین رزرو اعمال شد.<br>`;
     } else if (activeBookedDaysInWindow > 0 && newSelectedDays > 0) {
-        discountMsg += `🎉 روزهای جدید با نرخ پلکانی (${applicableRate} هزار تومان) محاسبه شد!<br>`;
+        discountMsg += `روزهای جدید با نرخ پلکانی (${applicableRate} هزار تومان) محاسبه شد.<br>`;
     }
 
     if (isFirstEverDaily && currentUser.invited_by && newSelectedDays > 0) {
         seatsTotal -= 20000;
-        discountMsg += `🎁 ۲۰,۰۰۰ تومان هدیه کد معرف کسر شد!<br>`;
+        discountMsg += `۲۰,۰۰۰ تومان هدیه کد معرف کسر شد.<br>`;
     }
 
     if (currentPromoData && seatsTotal > 0) {
@@ -1203,13 +1246,12 @@ function updatePricing() {
             ? seatsTotal * (currentPromoData.discount_value / 100)
             : currentPromoData.discount_value;
         seatsTotal -= promoDisc;
-        discountMsg += `✅ کد تخفیف اعمال شد.<br>`;
+        discountMsg += `کد تخفیف اعمال شد.<br>`;
     }
 
     seatsTotal = Math.max(0, seatsTotal);
     calculatedSeatPricePerDay = newSelectedDays > 0 ? Math.round(seatsTotal / newSelectedDays) : 0;
 
-    // محاسبه کمد قفل‌دار (بازه پیوسته)
     const chkLocker = document.getElementById('chkNeedLocker');
     const lockerInfo = document.getElementById('lockerInfoTxt');
     calculatedLockerDates = [];
@@ -1237,7 +1279,6 @@ function updatePricing() {
         }
     }
 
-    // تسویه اجباری کیف پول
     calculatedNetBill = seatsTotal + calculatedLockerCost;
     let wBal = Number(currentUser.wallet_balance || 0);
     let walletAdj = 0;
