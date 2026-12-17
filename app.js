@@ -611,12 +611,385 @@ function renderGatewayActive(pansion) {
     let html = `<div class="gateway-card"><div class="gw-header"><div><div style="font-size: 11px; opacity: 0.9;">پانسیون و میز اختصاصی</div><div class="gw-title" style="direction: rtl;">طرح <span style="direction: ltr; display: inline-block; font-family: sans-serif;">${pansion.service_type.toUpperCase()}</span></div></div><div class="gw-status">✔ فعال</div></div><div class="gw-progress-container"><div class="gw-progress-texts"><span>تا ${pansion.end_date.replace(/-/g, '/')}</span><span>${remainDays} روز مانده</span></div><div class="progress-track"><div class="progress-fill" style="width: 100%;"></div></div></div></div>`;
     document.getElementById('gwCardContainer').innerHTML = html;
 
-    // نمایش دکمه اختصاصی برای VIP یا طرح دانش‌آموزی
     const pType = (pansion.service_type || pansion.plan_type || '').toLowerCase();
     const btnVip = document.getElementById('btnVipAbsence');
+    const btnCip = document.getElementById('btnCipInvite');
     const btnStu = document.getElementById('btnStudentPlanDays');
+
     if (btnVip) btnVip.style.display = (pType === 'vip') ? 'block' : 'none';
+    if (btnCip) btnCip.style.display = (pType === 'cip') ? 'block' : 'none';
     if (btnStu) btnStu.style.display = (pType === 'student_plan') ? 'block' : 'none';
+
+    loadMyPrivateInvites();
+}
+
+function toggleMonthlyDrawer(drawerId) {
+    const target = document.getElementById(drawerId);
+    if (!target) return;
+    const isOpen = target.classList.contains('active');
+    document.querySelectorAll('.inline-drawer-panel').forEach(p => p.classList.remove('active'));
+    if (!isOpen) {
+        target.classList.add('active');
+        if (drawerId === 'vipAbsenceDrawer') loadMyReleasedSlots();
+        if (drawerId === 'cipInviteDrawer') loadMyCipInvites();
+        if (drawerId === 'studentPlanDrawer') loadStudentPlanDays();
+        setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
+    }
+}
+
+function getShortWeekday(dateObj) {
+    const w = new Intl.DateTimeFormat('fa-IR', { weekday: 'short' }).format(dateObj);
+    return w.replace('شنبه', 'ش').trim();
+}
+
+// ==========================================
+// 🎁 دعوت‌نامه‌های اختصاصی برای ماهانه‌ها (VIP و دانش‌آموزی)
+// ==========================================
+async function loadMyPrivateInvites() {
+    const box = document.getElementById('myPrivateInvitesBox');
+    const list = document.getElementById('myPrivateInvitesList');
+    if (!box || !list || !currentUser) return;
+
+    const todayShamsi = getShamsiDateSafe(new Date()).replace(/\//g, '-');
+    const [invRes, setRes] = await Promise.all([
+        supabaseClient.from('pan_released_slots')
+            .select('*')
+            .eq('release_type', 'private')
+            .eq('target_friend_phone', currentUser.phone_number)
+            .eq('status', 'available')
+            .gte('target_date', todayShamsi)
+            .order('target_date', { ascending: true }),
+        supabaseClient.from('pan_settings').select('value').eq('key', 'cip_daily_price').single()
+    ]);
+
+    const cipPrice = setRes.data ? Number(setRes.data.value) : 350000;
+    const invites = invRes.data || [];
+
+    if (invites.length === 0) {
+        box.style.display = 'none';
+        return;
+    }
+
+    box.style.display = 'block';
+    list.innerHTML = invites.map(slot => {
+        const isCip = (slot.owner_plan_type || '').toLowerCase() === 'cip';
+        const price = slot.custom_price ? Number(slot.custom_price) : (isCip ? cipPrice : (pricingTiers[1] || 250) * 1000);
+        const label = isCip ? 'میز CIP' : 'میز روزانه';
+        return `
+            <div class="history-item" style="gap: 10px;">
+                <div>
+                    <div class="history-date">${slot.target_date.replace(/-/g, '/')} — ${label}</div>
+                    <div style="font-size: 11px; color: var(--success); margin-top: 3px;">مبلغ: ${price.toLocaleString()} تومان</div>
+                </div>
+                <button class="btn-action primary" style="flex: 0 0 auto; padding: 8px 14px;" onclick="acceptPrivateInvite('${slot.id}', ${price}, '${slot.target_date}')">رزرو این روز</button>
+            </div>`;
+    }).join('');
+}
+
+async function acceptPrivateInvite(slotId, price, targetDate) {
+    const wBal = Number(currentUser.wallet_balance || 0);
+    let payable = price;
+    if (wBal < 0) payable = price + Math.abs(wBal);
+    else if (wBal > 0) payable = Math.max(0, price - wBal);
+
+    if (!confirm(`آیا رزرو تاریخ ${targetDate.replace(/-/g, '/')} با مبلغ قابل پرداخت ${payable.toLocaleString()} تومان را تأیید می‌کنید؟`)) return;
+
+    document.getElementById('mainLoader').style.display = 'flex';
+    const { data, error } = await supabaseClient.from('pan_released_slots')
+        .update({ status: 'booked', booked_by_phone: currentUser.phone_number, booked_price: price })
+        .eq('id', slotId)
+        .eq('status', 'available')
+        .select('id');
+
+    if (error || !data || data.length === 0) {
+        document.getElementById('mainLoader').style.display = 'none';
+        showToast('این دعوت‌نامه قبلاً رزرو یا لغو شده است.', 'error');
+        return loadMyPrivateInvites();
+    }
+
+    if (wBal !== 0) {
+        const newBal = wBal < 0 ? 0 : Math.max(0, wBal - price);
+        await supabaseClient.from('users').update({ wallet_balance: newBal }).eq('phone_number', currentUser.phone_number);
+    }
+
+    document.getElementById('mainLoader').style.display = 'none';
+    showToast(`دعوت‌نامه تاریخ ${targetDate.replace(/-/g, '/')} با موفقیت رزرو شد.`, 'success');
+    await loadMyPrivateInvites();
+}
+
+// ==========================================
+// 🏖️ عدم حضور VIP (تقویم ۷ ستونه)
+// ==========================================
+let vipSelectedDays = [];
+let vipAlreadyReleasedDates = [];
+
+function toggleFriendPhoneInput() {
+    const isPrivate = document.getElementById('chkVipPrivate').checked;
+    document.getElementById('vipFriendPhoneGroup').style.display = isPrivate ? 'block' : 'none';
+}
+
+function renderVipAbsenceGrid() {
+    const grid = document.getElementById('vipAbsenceGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    for (let i = 0; i < 14; i++) {
+        let d = new Date(); d.setDate(d.getDate() + i);
+        let shamsi = getShamsiDateSafe(d).replace(/\//g, '-');
+        let miladi = d.toLocaleDateString('en-CA', { timeZone: 'Asia/Tehran' });
+        const dayNum = shamsi.split('-')[2];
+        const shortDay = getShortWeekday(d);
+
+        let isReleased = vipAlreadyReleasedDates.includes(shamsi);
+        let isSelected = vipSelectedDays.some(item => item.shamsi === shamsi);
+
+        let cls = 'compact-day-cell';
+        let sub = 'آزاد';
+        let clickAttr = '';
+
+        if (isReleased) { cls += ' disabled'; sub = 'ثبت‌شده'; }
+        else if (isSelected) { cls += ' selected'; sub = 'عدم حضور'; clickAttr = `onclick="toggleVipAbsenceDate('${shamsi}','${miladi}')"`; }
+        else { clickAttr = `onclick="toggleVipAbsenceDate('${shamsi}','${miladi}')"`; }
+
+        grid.innerHTML += `<div class="${cls}" ${clickAttr}><div class="c-weekday">${shortDay}</div><div class="c-num">${dayNum}</div><div class="c-sub">${sub}</div></div>`;
+    }
+
+    const btn = document.getElementById('btnSubmitVipAbs');
+    btn.disabled = vipSelectedDays.length === 0;
+    btn.innerText = vipSelectedDays.length > 0 ? `ثبت عدم حضور (${vipSelectedDays.length} روز)` : 'ثبت عدم حضور (۰ روز)';
+}
+
+function toggleVipAbsenceDate(shamsi, miladi) {
+    if (vipSelectedDays.some(item => item.shamsi === shamsi)) vipSelectedDays = vipSelectedDays.filter(item => item.shamsi !== shamsi);
+    else vipSelectedDays.push({ shamsi, miladi });
+    renderVipAbsenceGrid();
+}
+
+async function loadMyReleasedSlots() {
+    const container = document.getElementById('vipReleasedList');
+    const { data, error } = await supabaseClient.from('pan_released_slots')
+        .select('*').eq('owner_phone', currentUser.phone_number).neq('status', 'cancelled')
+        .order('target_date', { ascending: false });
+
+    vipAlreadyReleasedDates = data ? data.map(s => s.target_date) : [];
+    renderVipAbsenceGrid();
+
+    if (error || !data || data.length === 0) {
+        container.innerHTML = '<div style="text-align:center; font-size:11px; color:#94a3b8;">موردی ثبت نشده است.</div>';
+        return;
+    }
+
+    const statusMap = { available: 'در صف رزرو', booked: 'رزرو شد', attended: 'تسویه شد', no_show: 'عدم حضور' };
+    container.innerHTML = data.map(slot => `
+        <div class="history-item" style="flex-direction:column; align-items:stretch; gap:6px; background:rgba(255,255,255,0.05);">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="history-date" style="color:#f8fafc; font-size:12px;">${slot.target_date.replace(/-/g, '/')} (${slot.release_type === 'private' ? slot.target_friend_phone : 'عمومی'})</span>
+                <span class="history-status status-upcoming">${statusMap[slot.status] || slot.status}</span>
+            </div>
+            ${slot.status === 'available' ? `<div style="display:flex; gap:6px;">
+                ${slot.release_type === 'private' ? `<button class="btn-action" style="padding:5px 8px; font-size:10px;" onclick="makeSlotPublic('${slot.id}')">تبدیل به عمومی</button>` : ''}
+                <button class="btn-action" style="padding:5px 8px; font-size:10px; color:var(--danger);" onclick="cancelVipSlot('${slot.id}')">لغو</button>
+            </div>` : ''}
+        </div>`).join('');
+}
+
+async function submitVipAbsence() {
+    if (vipSelectedDays.length === 0) return;
+    const isPrivate = document.getElementById('chkVipPrivate').checked;
+    const friendPhone = toEngDigits(document.getElementById('vipFriendPhone').value.trim());
+    if (isPrivate && friendPhone.length < 10) return showToast('شماره موبایل دوست نامعتبر است.', 'warning');
+
+    const rows = vipSelectedDays.map(item => ({
+        owner_phone: currentUser.phone_number,
+        owner_plan_type: 'vip',
+        target_date: item.shamsi,
+        target_date_miladi: item.miladi,
+        release_type: isPrivate ? 'private' : 'public',
+        target_friend_phone: isPrivate ? friendPhone : null
+    }));
+
+    document.getElementById('mainLoader').style.display = 'flex';
+    const { error } = await supabaseClient.from('pan_released_slots').insert(rows);
+    document.getElementById('mainLoader').style.display = 'none';
+
+    if (error) return showToast('خطا در ثبت عدم حضور.', 'error');
+    vipSelectedDays = [];
+    document.getElementById('chkVipPrivate').checked = false;
+    document.getElementById('vipFriendPhoneGroup').style.display = 'none';
+    document.getElementById('vipFriendPhone').value = '';
+    showToast('عدم حضور شما ثبت و ظرفیت آزاد شد.', 'success');
+    await loadMyReleasedSlots();
+}
+
+async function cancelVipSlot(slotId) {
+    await supabaseClient.from('pan_released_slots').update({ status: 'cancelled' }).eq('id', slotId).eq('status', 'available');
+    showToast('درخواست عدم حضور لغو شد.', 'info');
+    await loadMyReleasedSlots();
+}
+
+async function makeSlotPublic(slotId) {
+    await supabaseClient.from('pan_released_slots').update({ release_type: 'public', target_friend_phone: null }).eq('id', slotId).eq('status', 'available');
+    showToast('ظرفیت به حالت عمومی تبدیل شد.', 'success');
+    await loadMyReleasedSlots();
+}
+
+// ==========================================
+// 👑 دعوت اختصاصی دوست توسط CIP (تقویم ۷ ستونه)
+// ==========================================
+let cipSelectedDays = [];
+let cipAlreadyDates = [];
+
+function renderCipInviteGrid() {
+    const grid = document.getElementById('cipInviteGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    for (let i = 0; i < 14; i++) {
+        let d = new Date(); d.setDate(d.getDate() + i);
+        let shamsi = getShamsiDateSafe(d).replace(/\//g, '-');
+        let miladi = d.toLocaleDateString('en-CA', { timeZone: 'Asia/Tehran' });
+        const dayNum = shamsi.split('-')[2];
+        const shortDay = getShortWeekday(d);
+
+        let isUsed = cipAlreadyDates.includes(shamsi);
+        let isSelected = cipSelectedDays.some(item => item.shamsi === shamsi);
+
+        let cls = 'compact-day-cell';
+        let sub = 'انتخاب';
+        let clickAttr = '';
+
+        if (isUsed) { cls += ' disabled'; sub = 'ثبت‌شده'; }
+        else if (isSelected) { cls += ' selected'; sub = 'دعوت'; clickAttr = `onclick="toggleCipInviteDate('${shamsi}','${miladi}')"`; }
+        else { clickAttr = `onclick="toggleCipInviteDate('${shamsi}','${miladi}')"`; }
+
+        grid.innerHTML += `<div class="${cls}" ${clickAttr}><div class="c-weekday">${shortDay}</div><div class="c-num">${dayNum}</div><div class="c-sub">${sub}</div></div>`;
+    }
+
+    const btn = document.getElementById('btnSubmitCipInvite');
+    btn.disabled = cipSelectedDays.length === 0;
+    btn.innerText = cipSelectedDays.length > 0 ? `ثبت دعوت اختصاصی (${cipSelectedDays.length} روز)` : 'ثبت دعوت اختصاصی (۰ روز)';
+}
+
+function toggleCipInviteDate(shamsi, miladi) {
+    if (cipSelectedDays.some(item => item.shamsi === shamsi)) cipSelectedDays = cipSelectedDays.filter(item => item.shamsi !== shamsi);
+    else cipSelectedDays.push({ shamsi, miladi });
+    renderCipInviteGrid();
+}
+
+async function loadMyCipInvites() {
+    const container = document.getElementById('cipReleasedList');
+    const { data } = await supabaseClient.from('pan_released_slots')
+        .select('*').eq('owner_phone', currentUser.phone_number).eq('owner_plan_type', 'cip').neq('status', 'cancelled')
+        .order('target_date', { ascending: false });
+
+    cipAlreadyDates = data ? data.map(s => s.target_date) : [];
+    renderCipInviteGrid();
+
+    if (!data || data.length === 0) {
+        container.innerHTML = '<div style="text-align:center; font-size:11px; color:#94a3b8;">دعوت‌نامه‌ای ثبت نشده است.</div>';
+        return;
+    }
+
+    container.innerHTML = data.map(slot => `
+        <div class="history-item" style="background:rgba(255,255,255,0.05);">
+            <span class="history-date" style="color:#f8fafc; font-size:12px;">${slot.target_date.replace(/-/g, '/')} — دوست: ${slot.target_friend_phone}</span>
+            ${slot.status === 'available' ? `<button class="btn-action" style="flex:0 0 auto; padding:5px 8px; font-size:10px; color:var(--danger);" onclick="cancelCipInvite('${slot.id}')">لغو</button>` : `<span class="history-status status-done">رزرو شده</span>`}
+        </div>`).join('');
+}
+
+async function submitCipInvite() {
+    if (cipSelectedDays.length === 0) return;
+    const friendPhone = toEngDigits(document.getElementById('cipFriendPhone').value.trim());
+    if (friendPhone.length < 10) return showToast('شماره موبایل دوست نامعتبر است.', 'warning');
+
+    const rows = cipSelectedDays.map(item => ({
+        owner_phone: currentUser.phone_number,
+        owner_plan_type: 'cip',
+        target_date: item.shamsi,
+        target_date_miladi: item.miladi,
+        release_type: 'private',
+        target_friend_phone: friendPhone
+    }));
+
+    document.getElementById('mainLoader').style.display = 'flex';
+    const { error } = await supabaseClient.from('pan_released_slots').insert(rows);
+    document.getElementById('mainLoader').style.display = 'none';
+
+    if (error) return showToast('خطا در ثبت دعوت‌نامه.', 'error');
+    cipSelectedDays = [];
+    document.getElementById('cipFriendPhone').value = '';
+    showToast('دعوت‌نامه اختصاصی CIP ثبت شد.', 'success');
+    await loadMyCipInvites();
+}
+
+async function cancelCipInvite(slotId) {
+    await supabaseClient.from('pan_released_slots').update({ status: 'cancelled' }).eq('id', slotId).eq('status', 'available');
+    showToast('دعوت‌نامه لغو شد.', 'info');
+    await loadMyCipInvites();
+}
+
+// ==========================================
+// 📆 تقویم اعلام حضور طرح دانش‌آموزی (از امروز + لغو حداقل ۲ روز قبل)
+// ==========================================
+let studentPlannedDates = [];
+
+async function loadStudentPlanDays() {
+    const { data } = await supabaseClient.from('pan_student_plan_days')
+        .select('target_date').eq('phone_number', currentUser.phone_number).eq('status', 'planned');
+    studentPlannedDates = data ? data.map(d => d.target_date) : [];
+    renderStudentPlanGrid();
+}
+
+function renderStudentPlanGrid() {
+    const grid = document.getElementById('studentPlanGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    const remain = Math.max(0, 15 - studentPlannedDates.length);
+    document.getElementById('studentPlanQuotaInfo').innerText = `انتخاب‌شده: ${studentPlannedDates.length} از ۱۵ روز (باقی‌مانده: ${remain} روز)`;
+
+    for (let i = 0; i < 14; i++) {
+        let d = new Date(); d.setDate(d.getDate() + i);
+        let shamsi = getShamsiDateSafe(d).replace(/\//g, '-');
+        const dayNum = shamsi.split('-')[2];
+        const shortDay = getShortWeekday(d);
+        let isSelected = studentPlannedDates.includes(shamsi);
+        let isLockedForCancel = isSelected && i < 2; // کمتر از ۲ روز مانده: لغو قفل است
+
+        let cls = 'compact-day-cell';
+        let sub = 'آزاد';
+        if (isLockedForCancel) { cls += ' locked'; sub = 'قفل'; }
+        else if (isSelected) { cls += ' selected'; sub = 'حضور'; }
+
+        grid.innerHTML += `<div class="${cls}" onclick="toggleStudentPlanDate('${shamsi}', ${i})"><div class="c-weekday">${shortDay}</div><div class="c-num">${dayNum}</div><div class="c-sub">${sub}</div></div>`;
+    }
+}
+
+function toggleStudentPlanDate(dateStr, dayOffset) {
+    if (studentPlannedDates.includes(dateStr)) {
+        if (dayOffset < 2) return showToast('لغو حضور فقط تا حداقل ۲ روز قبل امکان‌پذیر است.', 'warning');
+        studentPlannedDates = studentPlannedDates.filter(d => d !== dateStr);
+    } else {
+        if (studentPlannedDates.length >= 15) return showToast('سقف ۱۵ روزه این ماه تکمیل شده است.', 'warning');
+        studentPlannedDates.push(dateStr);
+    }
+    renderStudentPlanGrid();
+}
+
+async function saveStudentPlanDays() {
+    document.getElementById('mainLoader').style.display = 'flex';
+    try {
+        await supabaseClient.from('pan_student_plan_days').delete().eq('phone_number', currentUser.phone_number);
+        if (studentPlannedDates.length > 0) {
+            const inserts = studentPlannedDates.map(dt => ({ phone_number: currentUser.phone_number, target_date: dt, status: 'planned' }));
+            await supabaseClient.from('pan_student_plan_days').insert(inserts);
+        }
+        document.getElementById('mainLoader').style.display = 'none';
+        showToast('برنامه حضور شما ذخیره شد.', 'success');
+    } catch (e) {
+        document.getElementById('mainLoader').style.display = 'none';
+        showToast('خطا در ذخیره برنامه.', 'error');
+    }
 }
 
 function renderGatewayInactive(plans, userGrade) {
