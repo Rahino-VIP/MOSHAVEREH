@@ -318,3 +318,96 @@ select.form-input:focus {
     margin-bottom: 4px;
     white-space: nowrap;
 }
+/* ==========================================
+   📅 تقویم ۷ ستونه فشرده و پنل کشویی خوانا
+   ========================================== */
+.compact-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+    margin: 12px 0;
+    direction: rtl;
+}
+
+.compact-day-cell {
+    background: rgba(30, 41, 59, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    padding: 8px 2px;
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.2s ease;
+    color: #f8fafc;
+}
+
+.compact-day-cell .c-weekday {
+    font-size: 9px;
+    color: #94a3b8;
+    font-weight: 700;
+    margin-bottom: 3px;
+}
+
+.compact-day-cell .c-num {
+    font-size: 12px;
+    font-weight: 900;
+    line-height: 1.2;
+}
+
+.compact-day-cell .c-sub {
+    font-size: 8px;
+    margin-top: 3px;
+    color: #cbd5e1;
+}
+
+.compact-day-cell.selected {
+    background: rgba(92, 184, 159, 0.28);
+    border-color: var(--primary);
+    color: #a7f3d0;
+}
+
+.compact-day-cell.selected .c-sub {
+    color: #6ee7b7;
+}
+
+.compact-day-cell.disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    border-style: dashed;
+}
+
+.compact-day-cell.locked {
+    background: rgba(245, 158, 11, 0.18);
+    border-color: rgba(245, 158, 11, 0.5);
+    color: #fde68a;
+}
+
+.inline-drawer-panel {
+    display: none;
+    margin-top: 15px;
+    padding: 18px 14px;
+    border-radius: 22px;
+    background: #141e2e;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+    animation: fadeInView 0.3s ease;
+}
+
+.inline-drawer-panel.active {
+    display: block;
+}
+
+.drawer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.15);
+}
+
+.drawer-title {
+    font-size: 14px;
+    font-weight: 900;
+    color: #f8fafc;
+}
