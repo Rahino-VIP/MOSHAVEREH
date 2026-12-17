@@ -201,6 +201,7 @@
     </div>
 
     <script>
+        <script>
         // 🔒 استفاده از کلید معمولی (Anon Key) به جای Service Key برای امنیت بیشتر
         const SUPABASE_URL = 'https://etlutqwwqeahevsskjih.supabase.co'; 
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV0bHV0cXd3cWVhaGV2c3NramloIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE2MTYwNjIsImV4cCI6MjA5NzE5MjA2Mn0.kXvSQtGM7w28IffQ4JOtv_xtHenyDV0tC70bOd7N7nQ'; 
@@ -271,7 +272,6 @@
             } else {
                 document.getElementById('loginOverlay').style.display = 'none';
                 document.getElementById('btnLogout').style.display = 'inline-flex';
-                // بعد از ورود موفق مستقیما بخش زنده را بارگیری می‌کنیم
                 fetchAttendanceData();
             }
         }
@@ -328,13 +328,12 @@
                 let todayShamsi = getTodayShamsi();
                 let todayMiladi = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Tehran' });
 
-                // ۱. اضافه شدن start_date به ستون‌های دریافتی
                 const { data: monthlySubs, error: subErr } = await supabaseClient
                     .from('pan_monthly_subs')
                     .select('phone_number, plan_type, start_date, end_date')
                     .eq('status', 'active')
                     .gte('end_date', todayShamsi)
-                    .order('start_date', { ascending: false }); // اولویت با جدیدترین قرارداد
+                    .order('start_date', { ascending: false });
                 if (subErr) throw subErr;
 
                 const { data: allDailyRes, error: dailyErr } = await supabaseClient
@@ -342,7 +341,7 @@
                     .select('phone_number, reserved_dates');
                 if (dailyErr) throw dailyErr;
 
-                const dailyReservations = allDailyRes.filter(res => {
+                const dailyReservations = (allDailyRes || []).filter(res => {
                     if (!res.reserved_dates) return false;
                     if (typeof res.reserved_dates === 'string') return res.reserved_dates.includes(todayShamsi);
                     else if (Array.isArray(res.reserved_dates)) return res.reserved_dates.includes(todayShamsi);
@@ -373,7 +372,40 @@
                     .order('entry_time', { ascending: true });
                 if (logErr) throw logErr;
 
-                // ۲. دریافت تاریخچه تردد ۴۵ روز اخیر فقط برای بچه‌های طرح دانش‌آموزی
+                // دریافت ظرفیت‌های آزادشده امروز (جایگزین‌های VIP) و کمدهای قفل‌دار امروز
+                const [relRes, lockRes] = await Promise.all([
+                    supabaseClient.from('pan_released_slots')
+                        .select('owner_phone, booked_by_phone, status, owner_payout')
+                        .eq('target_date', todayShamsi)
+                        .neq('status', 'cancelled'),
+                    supabaseClient.from('pan_locker_bookings')
+                        .select('phone_number')
+                        .eq('target_date', todayShamsi)
+                ]);
+                if (relRes.error) console.error('Released slots fetch error:', relRes.error);
+                if (lockRes.error) console.error('Locker bookings fetch error:', lockRes.error);
+
+                const todayReleasedSlots = relRes.data || [];
+                const todayLockerPhones = new Set((lockRes.data || []).map(l => l.phone_number));
+
+                // در صورت نبود نام صاحب اشتراک VIP در لیست کاربران فعال امروز، نام او را جداگانه می‌گیریم
+                const safeUsersInfo = usersInfo || [];
+                const missingOwnerPhones = [...new Set(
+                    todayReleasedSlots
+                        .map(s => s.owner_phone)
+                        .filter(op => op && !safeUsersInfo.some(u => u.phone_number === op))
+                )];
+                let extraOwnersInfo = [];
+                if (missingOwnerPhones.length > 0) {
+                    const { data: ownersData } = await supabaseClient
+                        .from('users')
+                        .select('phone_number, full_name')
+                        .in('phone_number', missingOwnerPhones);
+                    extraOwnersInfo = ownersData || [];
+                }
+                const allUsersLookup = [...safeUsersInfo, ...extraOwnersInfo];
+
+                // دریافت تاریخچه تردد ۴۵ روز اخیر فقط برای بچه‌های طرح دانش‌آموزی
                 const studentPlanPhones = monthlySubs
                     ?.filter(m => m.plan_type === 'student_plan')
                     .map(m => m.phone_number) || [];
@@ -391,10 +423,10 @@
                 }
 
                 allData = phonesArray.map(phone => {
-                    let user = usersInfo.find(u => u.phone_number === phone) || {};
-                    let monthlyData = monthlySubs.find(m => m.phone_number === phone);
+                    let user = safeUsersInfo.find(u => u.phone_number === phone) || {};
+                    let monthlyData = monthlySubs?.find(m => m.phone_number === phone);
                     let dailyData = dailyReservations.find(d => d.phone_number === phone);
-                    let studentLogs = logs.filter(l => l.student_nid === phone);
+                    let studentLogs = (logs || []).filter(l => l.student_nid === phone);
                     
                     let plan = '';
                     let planLabel = '';
@@ -406,19 +438,15 @@
                         planLabel = plan === 'student_plan' ? 'دانش‌آموزی' : 'ماهانه';
                         remainDaysText = `انقضا: ${monthlyData.end_date.replace(/-/g, '/')}`;
 
-                        // ۳. محاسبه روزهای حضور معتبر از تاریخ شروع قرارداد فعلی (به ساعت تهران)
                         if (plan === 'student_plan' && monthlyData.start_date) {
                             const contractStart = monthlyData.start_date.replace(/\//g, '-');
                             const contractEnd = monthlyData.end_date.replace(/\//g, '-');
                             const userHist = studentPlanHistoryLogs.filter(l => l.student_nid === phone);
 
-                            // تجمیع مدت زمان حضور (به میلی‌ثانیه) برای هر روز شمسی تهران
                             const dailyDurationMs = {};
                             userHist.forEach(rec => {
                                 if (!rec.entry_time) return;
                                 const tehranDay = toShamsiDate(rec.entry_time);
-                                
-                                // فقط لاگ‌های مربوط به بازه قرارداد جدید محاسبه می‌شوند (با قرارداد جدید صفر می‌شود)
                                 if (tehranDay >= contractStart && tehranDay <= contractEnd) {
                                     const startMs = new Date(rec.entry_time).getTime();
                                     const endMs = rec.exit_time ? new Date(rec.exit_time).getTime() : Date.now();
@@ -427,7 +455,6 @@
                                 }
                             });
 
-                            // شمارش روزهایی که مجموع حضور در آن‌ها حداقل ۱ ساعت (3,600,000 میلی‌ثانیه) بوده است
                             const ONE_HOUR_MS = 60 * 60 * 1000;
                             usedDays = Object.values(dailyDurationMs).filter(ms => ms >= ONE_HOUR_MS).length;
                         }
@@ -437,6 +464,28 @@
                         remainDaysText = 'فقط امروز';
                     }
 
+                    // بررسی جایگزینی VIP و رزرو کمد برای امروز
+                    let replacingOwnerName = null;
+                    let slotStatus = null;
+                    let vipAbsenceStatus = null;
+                    let hasLocker = todayLockerPhones.has(phone);
+
+                    if (plan === 'daily') {
+                        const matchedSlot = todayReleasedSlots.find(
+                            s => s.booked_by_phone === phone && (s.status === 'booked' || s.status === 'attended')
+                        );
+                        if (matchedSlot) {
+                            const ownerUser = allUsersLookup.find(u => u.phone_number === matchedSlot.owner_phone);
+                            replacingOwnerName = ownerUser && ownerUser.full_name ? ownerUser.full_name : matchedSlot.owner_phone;
+                            slotStatus = matchedSlot.status;
+                        }
+                    } else if (monthlyData) {
+                        const myRelease = todayReleasedSlots.find(s => s.owner_phone === phone);
+                        if (myRelease) {
+                            vipAbsenceStatus = myRelease.status;
+                        }
+                    }
+
                     return {
                         nid: phone,
                         name: user.full_name || 'کاربر راهینو',
@@ -444,7 +493,11 @@
                         planLabel: planLabel,
                         remainingHtml: remainDaysText,
                         usedDays: usedDays,
-                        logs: studentLogs
+                        logs: studentLogs,
+                        replacingOwnerName,
+                        slotStatus,
+                        vipAbsenceStatus,
+                        hasLocker
                     };
                 });
 
@@ -522,6 +575,27 @@
                     studentQuotaHtml = `<span style="font-size: 11px; font-weight: bold; padding: 2px 8px; border-radius: 8px; margin-right: 6px; background: ${qBg}; color: ${qColor}; border: 1px solid ${qBorder};">${st.usedDays} از ۱۵ روز</span>`;
                 }
 
+                // بج‌های جایگزینی VIP، کمد قفل‌دار و وضعیت عدم حضور
+                let extraBadgesHtml = '';
+
+                if (st.replacingOwnerName) {
+                    const settledTxt = st.slotStatus === 'attended' ? ' (تسویه شد)' : '';
+                    extraBadgesHtml += `<span class="badge" style="background: rgba(16, 185, 129, 0.15); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.35);">جایگزین: ${st.replacingOwnerName}${settledTxt}</span>`;
+                }
+
+                if (st.hasLocker) {
+                    extraBadgesHtml += `<span class="badge" style="background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.35);">کمد قفل‌دار</span>`;
+                }
+
+                if (st.vipAbsenceStatus) {
+                    const absMap = {
+                        available: 'عدم حضور (آزاد)',
+                        booked: 'عدم حضور (رزرو شده)',
+                        attended: 'عدم حضور (پاداش واریز شد)'
+                    };
+                    extraBadgesHtml += `<span class="badge" style="background: rgba(245, 158, 11, 0.15); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.35);">${absMap[st.vipAbsenceStatus] || 'عدم حضور'}</span>`;
+                }
+
                 container.innerHTML += `
                     <div class="list-row">
                         <div class="col-info">
@@ -529,6 +603,7 @@
                             <div class="student-meta">
                                 <span class="hide-mobile">📱 ${st.nid}</span>
                                 <span class="badge ${badgeClass}">${st.planLabel}</span>
+                                ${extraBadgesHtml}
                                 <span style="color: var(--text-muted); font-size:11px;">${st.remainingHtml}</span>
                             </div>
                         </div>
@@ -700,6 +775,7 @@
 
             container.innerHTML = html;
         }
+    </script>
     </script>
 </body>
 </html>
