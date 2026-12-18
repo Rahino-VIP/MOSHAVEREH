@@ -929,14 +929,58 @@ async function cancelCipInvite(slotId) {
 }
 
 // ==========================================
-// 📆 تقویم اعلام حضور طرح دانش‌آموزی (از امروز + لغو حداقل ۲ روز قبل)
+// 📆 تقویم اعلام حضور طرح دانش‌آموزی (متصل به ظرفیت واقعی)
 // ==========================================
 let studentPlannedDates = [];
+let studentOriginalPlannedDates = [];
+let studentDayCapacities = {};
 
 async function loadStudentPlanDays() {
-    const { data } = await supabaseClient.from('pan_student_plan_days')
-        .select('target_date').eq('phone_number', currentUser.phone_number).eq('status', 'planned');
-    studentPlannedDates = data ? data.map(d => d.target_date) : [];
+    const grid = document.getElementById('studentPlanGrid');
+    if (grid) grid.innerHTML = '<div style="grid-column: span 7; text-align:center; font-size:12px; padding:15px;">در حال بررسی ظرفیت‌ها...</div>';
+
+    let dates14 = [];
+    for (let i = 0; i < 14; i++) {
+        let d = new Date(); d.setDate(d.getDate() + i);
+        dates14.push(getShamsiDateSafe(d).replace(/\//g, '-'));
+    }
+
+    const [planRes, capRes, relRes, setRes] = await Promise.all([
+        supabaseClient.from('pan_student_plan_days')
+            .select('target_date')
+            .eq('phone_number', currentUser.phone_number)
+            .eq('status', 'planned'),
+        supabaseClient.from('pan_daily_capacity')
+            .select('target_date, available_capacity')
+            .in('target_date', dates14),
+        supabaseClient.from('pan_released_slots')
+            .select('target_date')
+            .in('target_date', dates14)
+            .eq('status', 'available')
+            .eq('release_type', 'public'),
+        supabaseClient.from('pan_settings')
+            .select('value')
+            .eq('key', 'base_daily_capacity')
+            .single()
+    ]);
+
+    const baseDefault = setRes.data ? Number(setRes.data.value) : 4;
+    studentPlannedDates = planRes.data ? planRes.data.map(d => d.target_date) : [];
+    studentOriginalPlannedDates = [...studentPlannedDates];
+
+    // محاسبه ظرفیت آزاد واقعی برای هر روز
+    studentDayCapacities = {};
+    const capMap = {};
+    (capRes.data || []).forEach(c => { capMap[c.target_date] = Number(c.available_capacity); });
+
+    const relCountMap = {};
+    (relRes.data || []).forEach(r => { relCountMap[r.target_date] = (relCountMap[r.target_date] || 0) + 1; });
+
+    dates14.forEach(dt => {
+        const baseCap = (dt in capMap) ? capMap[dt] : baseDefault;
+        studentDayCapacities[dt] = baseCap + (relCountMap[dt] || 0);
+    });
+
     renderStudentPlanGrid();
 }
 
@@ -953,15 +997,30 @@ function renderStudentPlanGrid() {
         let shamsi = getShamsiDateSafe(d).replace(/\//g, '-');
         const dayNum = shamsi.split('-')[2];
         const shortDay = getShortWeekday(d);
+
         let isSelected = studentPlannedDates.includes(shamsi);
-        let isLockedForCancel = isSelected && i < 2; // کمتر از ۲ روز مانده: لغو قفل است
+        let wasOriginallySelected = studentOriginalPlannedDates.includes(shamsi);
+        let availCap = studentDayCapacities[shamsi] ?? 0;
+        let isFull = !isSelected && !wasOriginallySelected && availCap <= 0;
+        let isLockedForCancel = isSelected && i < 2;
 
         let cls = 'compact-day-cell';
-        let sub = 'آزاد';
-        if (isLockedForCancel) { cls += ' locked'; sub = 'قفل'; }
-        else if (isSelected) { cls += ' selected'; sub = 'حضور'; }
+        let sub = `${availCap} نفر`;
+        let clickAttr = `onclick="toggleStudentPlanDate('${shamsi}', ${i})"`;
 
-        grid.innerHTML += `<div class="${cls}" onclick="toggleStudentPlanDate('${shamsi}', ${i})"><div class="c-weekday">${shortDay}</div><div class="c-num">${dayNum}</div><div class="c-sub">${sub}</div></div>`;
+        if (isLockedForCancel) {
+            cls += ' locked';
+            sub = 'قفل';
+        } else if (isSelected) {
+            cls += ' selected';
+            sub = 'حضور';
+        } else if (isFull) {
+            cls += ' disabled';
+            sub = 'تکمیل';
+            clickAttr = '';
+        }
+
+        grid.innerHTML += `<div class="${cls}" ${clickAttr}><div class="c-weekday">${shortDay}</div><div class="c-num">${dayNum}</div><div class="c-sub">${sub}</div></div>`;
     }
 }
 
@@ -970,6 +1029,9 @@ function toggleStudentPlanDate(dateStr, dayOffset) {
         if (dayOffset < 2) return showToast('لغو حضور فقط تا حداقل ۲ روز قبل امکان‌پذیر است.', 'warning');
         studentPlannedDates = studentPlannedDates.filter(d => d !== dateStr);
     } else {
+        let wasOrig = studentOriginalPlannedDates.includes(dateStr);
+        let availCap = studentDayCapacities[dateStr] ?? 0;
+        if (!wasOrig && availCap <= 0) return showToast('ظرفیت این روز تکمیل است.', 'warning');
         if (studentPlannedDates.length >= 15) return showToast('سقف ۱۵ روزه این ماه تکمیل شده است.', 'warning');
         studentPlannedDates.push(dateStr);
     }
@@ -984,8 +1046,10 @@ async function saveStudentPlanDays() {
             const inserts = studentPlannedDates.map(dt => ({ phone_number: currentUser.phone_number, target_date: dt, status: 'planned' }));
             await supabaseClient.from('pan_student_plan_days').insert(inserts);
         }
+        studentOriginalPlannedDates = [...studentPlannedDates];
         document.getElementById('mainLoader').style.display = 'none';
         showToast('برنامه حضور شما ذخیره شد.', 'success');
+        await loadStudentPlanDays();
     } catch (e) {
         document.getElementById('mainLoader').style.display = 'none';
         showToast('خطا در ذخیره برنامه.', 'error');
