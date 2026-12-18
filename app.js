@@ -527,6 +527,15 @@ async function loadRealDashboardData(phone) {
     }
 }
 
+function formatShamsiFromIso(isoStr) {
+    if (!isoStr) return '';
+    const d = new Date(isoStr);
+    if (isNaN(d.getTime())) return isoStr.split('T')[0].replace(/-/g, '/');
+    const datePart = getShamsiDateSafe(d).replace(/-/g, '/');
+    const timePart = d.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tehran' });
+    return `${datePart} - ${timePart}`;
+}
+
 function renderMessages(messages) {
     const container = document.getElementById('messagesContainer');
     if (!messages || messages.length === 0) {
@@ -535,12 +544,12 @@ function renderMessages(messages) {
     }
     let html = '';
     messages.forEach(msg => {
-        let isRead = msg.is_read;
+        let isRead = Boolean(msg.is_read);
         html += `
-            <div style="padding: 15px; border-bottom: 1px solid var(--glass-border); ${isRead ? 'opacity: 0.6;' : ''}">
+            <div onclick="markNotificationRead('${msg.id}', this)" style="cursor:pointer; padding: 15px; border-bottom: 1px solid var(--glass-border); ${isRead ? 'opacity: 0.6;' : ''}">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                    <strong style="color: var(--text-main); font-size: 13px;">${msg.title} ${isRead ? '' : '<span style="color:var(--danger); font-size:10px;">(جدید)</span>'}</strong>
-                    <span style="font-size: 10px; color: var(--text-muted);">${getRelativeDayText(msg.created_at.split('T')[0])}</span>
+                    <strong style="color: var(--text-main); font-size: 13px;">${msg.title} ${isRead ? '' : '<span class="unread-badge" style="color:var(--danger); font-size:10px;">(جدید)</span>'}</strong>
+                    <span style="font-size: 10px; color: var(--text-muted);">${formatShamsiFromIso(msg.created_at)}</span>
                 </div>
                 <div style="font-size: 11px; color: var(--text-muted); line-height: 1.8; text-align: justify;">${msg.body}</div>
             </div>`;
@@ -548,6 +557,22 @@ function renderMessages(messages) {
     container.innerHTML = html;
 }
 
+async function markNotificationRead(notifId, el) {
+    if (!notifId) return;
+    const badge = el ? el.querySelector('.unread-badge') : null;
+    if (!badge) return;
+
+    badge.remove();
+    if (el) el.style.opacity = '0.6';
+
+    const { error } = await supabaseClient
+        .from('pan_notifications')
+        .update({ is_read: true })
+        .eq('id', notifId)
+        .eq('phone_number', currentUser.phone_number);
+
+    if (error) console.error('Mark read error:', error);
+}
 async function rewardReferrer(referralCode, rewardAmount, messageBody) {
     try {
         const gasUrl = "https://script.google.com/macros/s/AKfycbz2CXGMkNTKY8Pn--zI4R2l-we9f6jjaCXxYpljlO5trI4IcFxcO46bYm_ogPOHVAm5/exec";
@@ -791,14 +816,16 @@ async function executeCipUpgradeRpc(transferId, amount, receiptBase64, targetDat
         if (error) throw error;
 
         const finalDate = (data && data.target_date) ? data.target_date : targetDate;
+        const cipOwnerName = (data && data.cip_name) ? data.cip_name : 'صاحب CIP';
+        const guestName = (data && data.guest_name) ? data.guest_name : currentUser.full_name;
         const gasUrl = "https://script.google.com/macros/s/AKfycbz2CXGMkNTKY8Pn--zI4R2l-we9f6jjaCXxYpljlO5trI4IcFxcO46bYm_ogPOHVAm5/exec";
-        const modeTxt = amount > 0 ? `💳 فیش ارتقای VIP به CIP (پولی)` : `🎁 ارتقای VIP به CIP (رایگان/توافقی)`;
+        const modeTxt = amount > 0 ? `💳 تأیید ارتقای VIP به CIP (پولی)` : `🎁 تأیید ارتقای VIP به CIP (رایگان/توافقی)`;
 
         fetch(gasUrl, {
             method: 'POST',
             mode: 'no-cors',
             body: JSON.stringify({
-                text: `${modeTxt}\n👤 مهمان VIP: ${currentUser.full_name}\n📅 تاریخ: ${finalDate.replace(/-/g, '/')}\n💰 مبلغ: ${amount.toLocaleString()} تومان`,
+                text: `${modeTxt}\n👑 از: ${cipOwnerName}\n👤 به: ${guestName}\n📅 تاریخ: ${finalDate.replace(/-/g, '/')}\n💰 مبلغ: ${amount.toLocaleString()} تومان`,
                 image_base64: amount > 0 ? receiptBase64 : ""
             })
         }).catch(() => {});
@@ -1187,12 +1214,13 @@ async function submitCipInvite() {
         document.getElementById('mainLoader').style.display = 'none';
 
         if (mode === 'vip_upgrade' && !chargeGuest) {
+            const selectedNames = cipSelectedDays.map(item => `${item.shamsi.replace(/-/g, '/')} (${cipGuestNameMap[vipPhone] || 'عضو VIP'})`).join(' ، ');
             const gasUrl = "https://script.google.com/macros/s/AKfycbz2CXGMkNTKY8Pn--zI4R2l-we9f6jjaCXxYpljlO5trI4IcFxcO46bYm_ogPOHVAm5/exec";
             fetch(gasUrl, {
                 method: 'POST',
                 mode: 'no-cors',
                 body: JSON.stringify({
-                    text: `🎁 درخواست ارتقای رایگان CIP\n👤 صاحب CIP: ${currentUser.full_name}\n📅 تاریخ‌ها: ${datesSummary}`,
+                    text: `🎁 انتقال رایگان به اتاق CIP\n👑 صاحب CIP: ${currentUser.full_name}\n📅 روزها و مهمان: ${selectedNames}`,
                     image_base64: ""
                 })
             }).catch(() => {});
@@ -1360,7 +1388,7 @@ function openRenewal() {
         monState.startDate = getShamsiDateSafe(new Date());
         monState.renewRemainDays = 0;
     } else {
-        monState.startDate = activePansion.end_date;
+        monState.startDate = calcSimpleShamsi(activePansion.end_date, 0, 1);
         monState.renewRemainDays = remainDays;
     }
 
