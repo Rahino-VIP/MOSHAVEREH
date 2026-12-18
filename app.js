@@ -647,6 +647,7 @@ function getShortWeekday(dateObj) {
 // ==========================================
 let pendingCipUpgrade = null;
 let cipPayReceiptBase64 = "";
+let cipGuestNameMap = {};
 
 async function loadMyPrivateInvites() {
     const box = document.getElementById('myPrivateInvitesBox');
@@ -708,10 +709,10 @@ async function loadMyPrivateInvites() {
                 const feeNote = isPaid ? `پرداخت ${amount.toLocaleString()} تومان` : 'رایگان / توافقی';
                 return `<div class="history-item" style="gap:8px; flex-wrap:wrap;">
                     <div><div class="history-date">${tr.target_date.replace(/-/g, '/')} — ${feeNote}</div>
-                    <div style="font-size:10.5px; color:var(--text-muted); margin-top:2px;">با تأیید، میز VIP شما برای رزرو روزانه آزاد می‌شود.</div></div>
+                    <div style="font-size:10.5px; color:var(--text-muted); margin-top:2px;">با تأیید، میز VIP شما برای رزرو روزانه باز می‌شود.</div></div>
                     <div style="display:flex; gap:6px;">
-                        <button class="btn-action primary" style="padding:7px 12px;" onclick="respondCipUpgrade('${tr.id}', true, ${amount})">تأیید</button>
-                        <button class="btn-action" style="padding:7px 12px; color:var(--danger);" onclick="respondCipUpgrade('${tr.id}', false, 0)">رد</button>
+                        <button class="btn-action primary" style="padding:7px 12px;" onclick="respondCipUpgrade('${tr.id}', true, ${amount}, '${tr.target_date}')">تأیید</button>
+                        <button class="btn-action" style="padding:7px 12px; color:var(--danger);" onclick="respondCipUpgrade('${tr.id}', false, 0, '${tr.target_date}')">رد</button>
                     </div>
                 </div>`;
             }).join('');
@@ -748,7 +749,7 @@ function closeCipUpgradePayModal() {
     document.getElementById('cipUpgradePayModal').style.display = 'none';
 }
 
-async function respondCipUpgrade(transferId, accept, amount = 0) {
+async function respondCipUpgrade(transferId, accept, amount = 0, targetDate = '') {
     if (!accept) {
         document.getElementById('mainLoader').style.display = 'flex';
         await supabaseClient.from('pan_cip_transfers')
@@ -760,7 +761,7 @@ async function respondCipUpgrade(transferId, accept, amount = 0) {
     }
 
     if (amount > 0) {
-        pendingCipUpgrade = { transferId, amount };
+        pendingCipUpgrade = { transferId, amount, targetDate };
         cipPayReceiptBase64 = "";
         document.getElementById('cipPayAmountTxt').innerText = `${amount.toLocaleString()} تومان`;
         document.getElementById('cipPayUploadText').innerText = 'آپلود تصویر فیش واریزی';
@@ -769,41 +770,43 @@ async function respondCipUpgrade(transferId, accept, amount = 0) {
         return;
     }
 
-    await executeCipUpgradeRpc(transferId, 0, "");
+    await executeCipUpgradeRpc(transferId, 0, "", targetDate);
 }
 
 async function confirmCipUpgradeWithReceipt() {
     if (!pendingCipUpgrade || !cipPayReceiptBase64) return;
-    const { transferId, amount } = pendingCipUpgrade;
+    const { transferId, amount, targetDate } = pendingCipUpgrade;
     const receipt = cipPayReceiptBase64;
     closeCipUpgradePayModal();
-    await executeCipUpgradeRpc(transferId, amount, receipt);
+    await executeCipUpgradeRpc(transferId, amount, receipt, targetDate);
 }
 
-async function executeCipUpgradeRpc(transferId, amount, receiptBase64) {
+async function executeCipUpgradeRpc(transferId, amount, receiptBase64, targetDate = '') {
     document.getElementById('mainLoader').style.display = 'flex';
     try {
-        const { error } = await supabaseClient.rpc('accept_vip_to_cip_transfer', {
+        const { data, error } = await supabaseClient.rpc('accept_vip_to_cip_transfer', {
             p_transfer_id: transferId,
             p_vip_phone: currentUser.phone_number
         });
         if (error) throw error;
 
-        if (amount > 0 && receiptBase64) {
-            const gasUrl = "https://script.google.com/macros/s/AKfycbz2CXGMkNTKY8Pn--zI4R2l-we9f6jjaCXxYpljlO5trI4IcFxcO46bYm_ogPOHVAm5/exec";
-            fetch(gasUrl, {
-                method: 'POST',
-                mode: 'no-cors',
-                body: JSON.stringify({
-                    text: `💳 فیش ارتقای VIP به CIP\n👤 نام: ${currentUser.full_name}\n📱 موبایل: ${currentUser.phone_number}\n💰 مبلغ: ${amount.toLocaleString()} تومان`,
-                    image_base64: receiptBase64
-                })
-            }).catch(() => {});
-        }
+        const finalDate = (data && data.target_date) ? data.target_date : targetDate;
+        const gasUrl = "https://script.google.com/macros/s/AKfycbz2CXGMkNTKY8Pn--zI4R2l-we9f6jjaCXxYpljlO5trI4IcFxcO46bYm_ogPOHVAm5/exec";
+        const modeTxt = amount > 0 ? `💳 فیش ارتقای VIP به CIP (پولی)` : `🎁 ارتقای VIP به CIP (رایگان/توافقی)`;
+
+        fetch(gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            body: JSON.stringify({
+                text: `${modeTxt}\n👤 مهمان VIP: ${currentUser.full_name}\n📅 تاریخ: ${finalDate.replace(/-/g, '/')}\n💰 مبلغ: ${amount.toLocaleString()} تومان`,
+                image_base64: amount > 0 ? receiptBase64 : ""
+            })
+        }).catch(() => {});
 
         document.getElementById('mainLoader').style.display = 'none';
         showToast('ارتقای CIP تأیید و ۱ ظرفیت روزانه از میز VIP باز شد.', 'success');
         await loadMyPrivateInvites();
+        await loadMyReleasedSlots();
     } catch (e) {
         document.getElementById('mainLoader').style.display = 'none';
         showToast(e.message || 'خطا در تأیید دعوت.', 'error');
@@ -903,18 +906,32 @@ async function loadMyReleasedSlots() {
         return;
     }
 
-    const statusMap = { available: 'در صف رزرو', booked: 'رزرو شد', attended: 'تسویه شد', no_show: 'عدم حضور' };
-    container.innerHTML = data.map(slot => `
-        <div class="history-item" style="flex-direction:column; align-items:stretch; gap:6px; background:rgba(255,255,255,0.05);">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-                <span class="history-date" style="color:#f8fafc; font-size:12px;">${slot.target_date.replace(/-/g, '/')} (${slot.release_type === 'private' ? slot.target_friend_phone : 'عمومی'})</span>
-                <span class="history-status status-upcoming">${statusMap[slot.status] || slot.status}</span>
-            </div>
-            ${slot.status === 'available' ? `<div style="display:flex; gap:6px;">
+    const statusMap = {
+        available: 'منتظر رزرو روزانه',
+        booked: 'رزرو شد',
+        attended: 'تسویه شد',
+        no_show: 'عدم حضور'
+    };
+
+    container.innerHTML = data.map(slot => {
+        const isCipUpgrade = slot.source_type === 'cip_upgrade';
+        const typeTxt = isCipUpgrade ? 'ارتقای CIP (غیرقابل لغو)' : (slot.release_type === 'private' ? 'اختصاصی' : 'عمومی');
+        const actions = (!isCipUpgrade && slot.status === 'available')
+            ? `<div style="display:flex; gap:6px;">
                 ${slot.release_type === 'private' ? `<button class="btn-action" style="padding:5px 8px; font-size:10px;" onclick="makeSlotPublic('${slot.id}')">تبدیل به عمومی</button>` : ''}
                 <button class="btn-action" style="padding:5px 8px; font-size:10px; color:var(--danger);" onclick="cancelVipSlot('${slot.id}')">لغو</button>
-            </div>` : ''}
-        </div>`).join('');
+               </div>`
+            : '';
+
+        return `
+            <div class="history-item" style="flex-direction:column; align-items:stretch; gap:6px; background:rgba(255,255,255,0.05);">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span class="history-date" style="color:#f8fafc; font-size:12px;">${slot.target_date.replace(/-/g, '/')} (${typeTxt})</span>
+                    <span class="history-status status-upcoming">${statusMap[slot.status] || slot.status}</span>
+                </div>
+                ${actions}
+            </div>`;
+    }).join('');
 }
 
 async function submitVipAbsence() {
@@ -946,6 +963,10 @@ async function submitVipAbsence() {
 }
 
 async function cancelVipSlot(slotId) {
+    const { data: row } = await supabaseClient.from('pan_released_slots').select('source_type, status').eq('id', slotId).single();
+    if (!row || row.source_type === 'cip_upgrade' || row.status !== 'available') {
+        return showToast('این روز به دلیل ارتقای CIP قابل لغو نیست.', 'warning');
+    }
     await supabaseClient.from('pan_released_slots').update({ status: 'cancelled' }).eq('id', slotId).eq('status', 'available');
     showToast('درخواست عدم حضور لغو شد.', 'info');
     await loadMyReleasedSlots();
@@ -1021,11 +1042,11 @@ async function loadVipMembersForCip() {
     }
 
     const { data: users } = await supabaseClient.from('users').select('phone_number, full_name').in('phone_number', phones);
-    const nameMap = {};
-    (users || []).forEach(u => { nameMap[u.phone_number] = u.full_name || 'کاربر VIP'; });
+    cipGuestNameMap = {};
+    (users || []).forEach(u => { cipGuestNameMap[u.phone_number] = u.full_name || 'عضو VIP'; });
 
     sel.innerHTML = '<option value="">انتخاب عضو VIP...</option>' + phones.map(p =>
-        `<option value="${p}">${nameMap[p] || 'کاربر VIP'}</option>`
+        `<option value="${p}">${cipGuestNameMap[p] || 'عضو VIP'}</option>`
     ).join('');
 }
 
@@ -1082,15 +1103,23 @@ async function loadMyCipInvites() {
     cipAlreadyDates = [...new Set([...slots.map(s => s.target_date), ...transfers.filter(t => t.status !== 'rejected').map(t => t.target_date)])];
     renderCipInviteGrid();
 
+    const missingPhones = [...new Set(transfers.map(t => t.guest_phone).filter(p => p && !cipGuestNameMap[p]))];
+    if (missingPhones.length > 0) {
+        const { data: extraUsers } = await supabaseClient.from('users').select('phone_number, full_name').in('phone_number', missingPhones);
+        (extraUsers || []).forEach(u => { cipGuestNameMap[u.phone_number] = u.full_name || 'عضو VIP'; });
+    }
+
     const rows = [
         ...slots.map(s => ({
             id: s.id, kind: 'slot', date: s.target_date,
-            label: `مهمان بیرونی: ${s.target_friend_phone}`, status: s.status === 'available' ? 'در انتظار رزرو' : 'رزرو شده',
+            label: `مهمان بیرونی: ${s.target_friend_phone}`,
+            status: s.status === 'available' ? 'در انتظار رزرو' : 'رزرو شده',
             canCancel: s.status === 'available'
         })),
         ...transfers.map(t => ({
             id: t.id, kind: 'transfer', date: t.target_date,
-            label: `ارتقای VIP: ${t.guest_phone}`, status: t.status === 'pending' ? 'منتظر تأیید VIP' : (t.status === 'accepted' ? 'تأیید شد' : 'رد شد'),
+            label: `دعوت ${cipGuestNameMap[t.guest_phone] || 'عضو VIP'}`,
+            status: t.status === 'pending' ? 'منتظر تأیید' : (t.status === 'accepted' ? 'تأیید شد' : 'رد شد'),
             canCancel: t.status === 'pending'
         }))
     ];
@@ -1126,6 +1155,7 @@ async function submitCipInvite() {
             const rows = cipSelectedDays.map(item => ({
                 owner_phone: currentUser.phone_number,
                 owner_plan_type: 'cip',
+                source_type: 'cip_external',
                 target_date: item.shamsi,
                 target_date_miladi: item.miladi,
                 release_type: 'private',
@@ -1151,9 +1181,23 @@ async function submitCipInvite() {
             if (error) throw error;
         }
 
+        const datesSummary = cipSelectedDays.map(x => x.shamsi.replace(/-/g, '/')).join(' ، ');
         cipSelectedDays = [];
         document.getElementById('cipFriendPhone').value = '';
         document.getElementById('mainLoader').style.display = 'none';
+
+        if (mode === 'vip_upgrade' && !chargeGuest) {
+            const gasUrl = "https://script.google.com/macros/s/AKfycbz2CXGMkNTKY8Pn--zI4R2l-we9f6jjaCXxYpljlO5trI4IcFxcO46bYm_ogPOHVAm5/exec";
+            fetch(gasUrl, {
+                method: 'POST',
+                mode: 'no-cors',
+                body: JSON.stringify({
+                    text: `🎁 درخواست ارتقای رایگان CIP\n👤 صاحب CIP: ${currentUser.full_name}\n📅 تاریخ‌ها: ${datesSummary}`,
+                    image_base64: ""
+                })
+            }).catch(() => {});
+        }
+
         showToast('دعوت‌نامه با موفقیت ثبت شد.', 'success');
         await loadMyCipInvites();
     } catch (e) {
