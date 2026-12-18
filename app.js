@@ -645,13 +645,19 @@ function getShortWeekday(dateObj) {
 // ==========================================
 // 🎁 دعوت‌نامه‌های اختصاصی برای ماهانه‌ها (VIP و دانش‌آموزی)
 // ==========================================
+// ==========================================
+// 🎁 دعوت‌نامه‌های اختصاصی و ارتقای CIP برای ماهانه‌ها
+// ==========================================
 async function loadMyPrivateInvites() {
     const box = document.getElementById('myPrivateInvitesBox');
     const list = document.getElementById('myPrivateInvitesList');
-    if (!box || !list || !currentUser) return;
+    const upgBox = document.getElementById('myCipUpgradesBox');
+    const upgList = document.getElementById('myCipUpgradesList');
+    if (!currentUser) return;
 
     const todayShamsi = getShamsiDateSafe(new Date()).replace(/\//g, '-');
-    const [invRes, setRes] = await Promise.all([
+
+    const [invRes, setRes, upgRes] = await Promise.all([
         supabaseClient.from('pan_released_slots')
             .select('*')
             .eq('release_type', 'private')
@@ -659,31 +665,89 @@ async function loadMyPrivateInvites() {
             .eq('status', 'available')
             .gte('target_date', todayShamsi)
             .order('target_date', { ascending: true }),
-        supabaseClient.from('pan_settings').select('value').eq('key', 'cip_daily_price').single()
+        supabaseClient.from('pan_settings').select('value').eq('key', 'cip_daily_price').single(),
+        supabaseClient.from('pan_cip_transfers')
+            .select('*')
+            .eq('invite_mode', 'vip_upgrade')
+            .eq('guest_phone', currentUser.phone_number)
+            .eq('status', 'pending')
+            .gte('target_date', todayShamsi)
+            .order('target_date', { ascending: true })
     ]);
 
     const cipPrice = setRes.data ? Number(setRes.data.value) : 350000;
     const invites = invRes.data || [];
 
-    if (invites.length === 0) {
-        box.style.display = 'none';
-        return;
+    if (box && list) {
+        if (invites.length === 0) {
+            box.style.display = 'none';
+        } else {
+            box.style.display = 'block';
+            list.innerHTML = invites.map(slot => {
+                const isCip = (slot.owner_plan_type || '').toLowerCase() === 'cip';
+                const price = slot.custom_price ? Number(slot.custom_price) : (isCip ? cipPrice : (pricingTiers[1] || 250) * 1000);
+                const label = isCip ? 'میز CIP' : 'میز روزانه';
+                return `
+                    <div class="history-item" style="gap: 10px;">
+                        <div>
+                            <div class="history-date">${slot.target_date.replace(/-/g, '/')} — ${label}</div>
+                            <div style="font-size: 11px; color: var(--success); margin-top: 3px;">مبلغ: ${price.toLocaleString()} تومان</div>
+                        </div>
+                        <button class="btn-action primary" style="flex: 0 0 auto; padding: 8px 14px;" onclick="acceptPrivateInvite('${slot.id}', ${price}, '${slot.target_date}')">رزرو این روز</button>
+                    </div>`;
+            }).join('');
+        }
     }
 
-    box.style.display = 'block';
-    list.innerHTML = invites.map(slot => {
-        const isCip = (slot.owner_plan_type || '').toLowerCase() === 'cip';
-        const price = slot.custom_price ? Number(slot.custom_price) : (isCip ? cipPrice : (pricingTiers[1] || 250) * 1000);
-        const label = isCip ? 'میز CIP' : 'میز روزانه';
-        return `
-            <div class="history-item" style="gap: 10px;">
-                <div>
-                    <div class="history-date">${slot.target_date.replace(/-/g, '/')} — ${label}</div>
-                    <div style="font-size: 11px; color: var(--success); margin-top: 3px;">مبلغ: ${price.toLocaleString()} تومان</div>
-                </div>
-                <button class="btn-action primary" style="flex: 0 0 auto; padding: 8px 14px;" onclick="acceptPrivateInvite('${slot.id}', ${price}, '${slot.target_date}')">رزرو این روز</button>
-            </div>`;
-    }).join('');
+    const upgrades = upgRes.data || [];
+    if (upgBox && upgList) {
+        if (upgrades.length === 0) {
+            upgBox.style.display = 'none';
+        } else {
+            upgBox.style.display = 'block';
+            upgList.innerHTML = upgrades.map(tr => {
+                const feeNote = (!tr.charge_guest || tr.cip_waives_share) ? 'توافقی / بدون سهم' : 'پرداخت سهم CIP';
+                return `
+                    <div class="history-item" style="gap: 8px; flex-wrap: wrap;">
+                        <div>
+                            <div class="history-date">${tr.target_date.replace(/-/g, '/')} — ${feeNote}</div>
+                            <div style="font-size: 10.5px; color: var(--text-muted); margin-top: 2px;">با تأیید، میز VIP شما برای رزرو روزانه آزاد می‌شود.</div>
+                        </div>
+                        <div style="display:flex; gap:6px;">
+                            <button class="btn-action primary" style="padding: 7px 12px;" onclick="respondCipUpgrade('${tr.id}', true)">تأیید</button>
+                            <button class="btn-action" style="padding: 7px 12px; color: var(--danger);" onclick="respondCipUpgrade('${tr.id}', false)">رد</button>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+    }
+}
+
+async function respondCipUpgrade(transferId, accept) {
+    document.getElementById('mainLoader').style.display = 'flex';
+    try {
+        if (!accept) {
+            await supabaseClient.from('pan_cip_transfers')
+                .update({ status: 'rejected', responded_at: new Date().toISOString() })
+                .eq('id', transferId)
+                .eq('guest_phone', currentUser.phone_number);
+            document.getElementById('mainLoader').style.display = 'none';
+            showToast('دعوت ارتقای CIP رد شد.', 'info');
+            return loadMyPrivateInvites();
+        }
+
+        const { error } = await supabaseClient.rpc('accept_vip_to_cip_transfer', {
+            p_transfer_id: transferId,
+            p_vip_phone: currentUser.phone_number
+        });
+        document.getElementById('mainLoader').style.display = 'none';
+        if (error) throw error;
+        showToast('ارتقای موقت به CIP تأیید و میز VIP شما آزاد شد.', 'success');
+        await loadMyPrivateInvites();
+    } catch (e) {
+        document.getElementById('mainLoader').style.display = 'none';
+        showToast(e.message || 'خطا در تأیید دعوت.', 'error');
+    }
 }
 
 async function acceptPrivateInvite(slotId, price, targetDate) {
@@ -870,6 +934,67 @@ function renderCipInviteGrid() {
     btn.innerText = cipSelectedDays.length > 0 ? `ثبت دعوت اختصاصی (${cipSelectedDays.length} روز)` : 'ثبت دعوت اختصاصی (۰ روز)';
 }
 
+function toggleCipInviteMode() {
+    const mode = document.getElementById('cipInviteMode').value;
+    document.getElementById('cipExternalPhoneGroup').style.display = (mode === 'external') ? 'block' : 'none';
+    document.getElementById('cipVipSelectGroup').style.display = (mode === 'vip_upgrade') ? 'block' : 'none';
+}
+
+async function loadVipMembersForCip() {
+    const sel = document.getElementById('cipVipMemberSelect');
+    if (!sel) return;
+    const todayShamsi = getShamsiDateSafe(new Date()).replace(/\//g, '-');
+    const { data: subs } = await supabaseClient.from('pan_monthly_subs')
+        .select('phone_number')
+        .eq('status', 'active')
+        .eq('plan_type', 'vip')
+        .gte('end_date', todayShamsi);
+
+    const phones = [...new Set((subs || []).map(s => s.phone_number).filter(p => p !== currentUser.phone_number))];
+    if (phones.length === 0) {
+        sel.innerHTML = '<option value="">عضو VIP فعالی یافت نشد</option>';
+        return;
+    }
+
+    const { data: users } = await supabaseClient.from('users').select('phone_number, full_name').in('phone_number', phones);
+    const nameMap = {};
+    (users || []).forEach(u => { nameMap[u.phone_number] = u.full_name; });
+
+    sel.innerHTML = '<option value="">انتخاب عضو VIP...</option>' + phones.map(p =>
+        `<option value="${p}">${nameMap[p] || 'کاربر VIP'} (${p})</option>`
+    ).join('');
+}
+
+function renderCipInviteGrid() {
+    const grid = document.getElementById('cipInviteGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    for (let i = 0; i < 14; i++) {
+        let d = new Date(); d.setDate(d.getDate() + i);
+        let shamsi = getShamsiDateSafe(d).replace(/\//g, '-');
+        let miladi = d.toLocaleDateString('en-CA', { timeZone: 'Asia/Tehran' });
+        const dayNum = shamsi.split('-')[2];
+        const shortDay = getShortWeekday(d);
+
+        let isUsed = cipAlreadyDates.includes(shamsi);
+        let isSelected = cipSelectedDays.some(item => item.shamsi === shamsi);
+
+        let cls = 'compact-day-cell';
+        let sub = 'انتخاب';
+        let clickAttr = `onclick="toggleCipInviteDate('${shamsi}','${miladi}')"`;
+
+        if (isUsed) { cls += ' disabled'; sub = 'ثبت‌شده'; clickAttr = ''; }
+        else if (isSelected) { cls += ' selected'; sub = 'دعوت'; }
+
+        grid.innerHTML += `<div class="${cls}" ${clickAttr}><div class="c-weekday">${shortDay}</div><div class="c-num">${dayNum}</div><div class="c-sub">${sub}</div></div>`;
+    }
+
+    const btn = document.getElementById('btnSubmitCipInvite');
+    btn.disabled = cipSelectedDays.length === 0;
+    btn.innerText = cipSelectedDays.length > 0 ? `ثبت دعوت CIP (${cipSelectedDays.length} روز)` : 'ثبت دعوت CIP (۰ روز)';
+}
+
 function toggleCipInviteDate(shamsi, miladi) {
     if (cipSelectedDays.some(item => item.shamsi === shamsi)) cipSelectedDays = cipSelectedDays.filter(item => item.shamsi !== shamsi);
     else cipSelectedDays.push({ shamsi, miladi });
@@ -877,110 +1002,125 @@ function toggleCipInviteDate(shamsi, miladi) {
 }
 
 async function loadMyCipInvites() {
+    await loadVipMembersForCip();
     const container = document.getElementById('cipReleasedList');
-    const { data } = await supabaseClient.from('pan_released_slots')
-        .select('*').eq('owner_phone', currentUser.phone_number).eq('owner_plan_type', 'cip').neq('status', 'cancelled')
-        .order('target_date', { ascending: false });
+    const [slotRes, trRes] = await Promise.all([
+        supabaseClient.from('pan_released_slots')
+            .select('*').eq('owner_phone', currentUser.phone_number).eq('owner_plan_type', 'cip').neq('status', 'cancelled')
+            .order('target_date', { ascending: false }),
+        supabaseClient.from('pan_cip_transfers')
+            .select('*').eq('cip_owner_phone', currentUser.phone_number).neq('status', 'cancelled')
+            .order('target_date', { ascending: false })
+    ]);
 
-    cipAlreadyDates = data ? data.map(s => s.target_date) : [];
+    const slots = slotRes.data || [];
+    const transfers = trRes.data || [];
+    cipAlreadyDates = [...new Set([...slots.map(s => s.target_date), ...transfers.filter(t => t.status !== 'rejected').map(t => t.target_date)])];
     renderCipInviteGrid();
 
-    if (!data || data.length === 0) {
+    const rows = [
+        ...slots.map(s => ({
+            id: s.id, kind: 'slot', date: s.target_date,
+            label: `مهمان بیرونی: ${s.target_friend_phone}`, status: s.status === 'available' ? 'در انتظار رزرو' : 'رزرو شده',
+            canCancel: s.status === 'available'
+        })),
+        ...transfers.map(t => ({
+            id: t.id, kind: 'transfer', date: t.target_date,
+            label: `ارتقای VIP: ${t.guest_phone}`, status: t.status === 'pending' ? 'منتظر تأیید VIP' : (t.status === 'accepted' ? 'تأیید شد' : 'رد شد'),
+            canCancel: t.status === 'pending'
+        }))
+    ];
+
+    if (rows.length === 0) {
         container.innerHTML = '<div style="text-align:center; font-size:11px; color:#94a3b8;">دعوت‌نامه‌ای ثبت نشده است.</div>';
         return;
     }
 
-    container.innerHTML = data.map(slot => `
-        <div class="history-item" style="background:rgba(255,255,255,0.05);">
-            <span class="history-date" style="color:#f8fafc; font-size:12px;">${slot.target_date.replace(/-/g, '/')} — دوست: ${slot.target_friend_phone}</span>
-            ${slot.status === 'available' ? `<button class="btn-action" style="flex:0 0 auto; padding:5px 8px; font-size:10px; color:var(--danger);" onclick="cancelCipInvite('${slot.id}')">لغو</button>` : `<span class="history-status status-done">رزرو شده</span>`}
+    container.innerHTML = rows.map(r => `
+        <div class="history-item" style="background:rgba(255,255,255,0.05); gap:8px;">
+            <span class="history-date" style="color:#f8fafc; font-size:12px;">${r.date.replace(/-/g, '/')} — ${r.label}</span>
+            ${r.canCancel ? `<button class="btn-action" style="flex:0 0 auto; padding:5px 8px; font-size:10px; color:var(--danger);" onclick="cancelCipItem('${r.kind}','${r.id}')">لغو</button>` : `<span class="history-status status-done">${r.status}</span>`}
         </div>`).join('');
 }
 
 async function submitCipInvite() {
     if (cipSelectedDays.length === 0) return;
-    const friendPhone = toEngDigits(document.getElementById('cipFriendPhone').value.trim());
-    if (friendPhone.length < 10) return showToast('شماره موبایل دوست نامعتبر است.', 'warning');
-
-    const rows = cipSelectedDays.map(item => ({
-        owner_phone: currentUser.phone_number,
-        owner_plan_type: 'cip',
-        target_date: item.shamsi,
-        target_date_miladi: item.miladi,
-        release_type: 'private',
-        target_friend_phone: friendPhone
-    }));
+    const mode = document.getElementById('cipInviteMode').value;
+    const chargeGuest = document.getElementById('chkCipChargeGuest').checked;
+    const waiveShare = document.getElementById('chkCipWaiveShare').checked;
 
     document.getElementById('mainLoader').style.display = 'flex';
-    const { error } = await supabaseClient.from('pan_released_slots').insert(rows);
-    document.getElementById('mainLoader').style.display = 'none';
+    try {
+        if (mode === 'external') {
+            const friendPhone = toEngDigits(document.getElementById('cipFriendPhone').value.trim());
+            if (friendPhone.length < 10) throw new Error('شماره موبایل مهمان نامعتبر است.');
 
-    if (error) return showToast('خطا در ثبت دعوت‌نامه.', 'error');
-    cipSelectedDays = [];
-    document.getElementById('cipFriendPhone').value = '';
-    showToast('دعوت‌نامه اختصاصی CIP ثبت شد.', 'success');
-    await loadMyCipInvites();
+            const { data: setRow } = await supabaseClient.from('pan_settings').select('value').eq('key', 'cip_daily_price').single();
+            const cipPrice = setRow ? Number(setRow.value) : 350000;
+
+            const rows = cipSelectedDays.map(item => ({
+                owner_phone: currentUser.phone_number,
+                owner_plan_type: 'cip',
+                target_date: item.shamsi,
+                target_date_miladi: item.miladi,
+                release_type: 'private',
+                target_friend_phone: friendPhone,
+                custom_price: waiveShare ? Math.round(cipPrice * 0.5) : cipPrice
+            }));
+            const { error } = await supabaseClient.from('pan_released_slots').insert(rows);
+            if (error) throw error;
+        } else {
+            const vipPhone = document.getElementById('cipVipMemberSelect').value;
+            if (!vipPhone) throw new Error('لطفاً عضو VIP را انتخاب کنید.');
+
+            const rows = cipSelectedDays.map(item => ({
+                cip_owner_phone: currentUser.phone_number,
+                target_date: item.shamsi,
+                target_date_miladi: item.miladi,
+                invite_mode: 'vip_upgrade',
+                guest_phone: vipPhone,
+                charge_guest: chargeGuest,
+                cip_waives_share: waiveShare
+            }));
+            const { error } = await supabaseClient.from('pan_cip_transfers').insert(rows);
+            if (error) throw error;
+        }
+
+        cipSelectedDays = [];
+        document.getElementById('cipFriendPhone').value = '';
+        document.getElementById('mainLoader').style.display = 'none';
+        showToast('دعوت‌نامه با موفقیت ثبت شد.', 'success');
+        await loadMyCipInvites();
+    } catch (e) {
+        document.getElementById('mainLoader').style.display = 'none';
+        showToast(e.message || 'خطا در ثبت دعوت‌نامه.', 'error');
+    }
 }
 
-async function cancelCipInvite(slotId) {
-    await supabaseClient.from('pan_released_slots').update({ status: 'cancelled' }).eq('id', slotId).eq('status', 'available');
+async function cancelCipItem(kind, id) {
+    if (kind === 'slot') {
+        await supabaseClient.from('pan_released_slots').update({ status: 'cancelled' }).eq('id', id).eq('status', 'available');
+    } else {
+        await supabaseClient.from('pan_cip_transfers').update({ status: 'cancelled' }).eq('id', id).eq('status', 'pending');
+    }
     showToast('دعوت‌نامه لغو شد.', 'info');
     await loadMyCipInvites();
 }
 
 // ==========================================
-// 📆 تقویم اعلام حضور طرح دانش‌آموزی (متصل به ظرفیت واقعی)
+// 📆 تقویم اعلام حضور طرح دانش‌آموزی (قانون ۳ روز قبل)
 // ==========================================
 let studentPlannedDates = [];
-let studentOriginalPlannedDates = [];
-let studentDayCapacities = {};
+let studentLockedMissedDates = [];
 
 async function loadStudentPlanDays() {
-    const grid = document.getElementById('studentPlanGrid');
-    if (grid) grid.innerHTML = '<div style="grid-column: span 7; text-align:center; font-size:12px; padding:15px;">در حال بررسی ظرفیت‌ها...</div>';
+    const { data } = await supabaseClient.from('pan_student_plan_days')
+        .select('target_date, status, is_locked')
+        .eq('phone_number', currentUser.phone_number);
 
-    let dates14 = [];
-    for (let i = 0; i < 14; i++) {
-        let d = new Date(); d.setDate(d.getDate() + i);
-        dates14.push(getShamsiDateSafe(d).replace(/\//g, '-'));
-    }
-
-    const [planRes, capRes, relRes, setRes] = await Promise.all([
-        supabaseClient.from('pan_student_plan_days')
-            .select('target_date')
-            .eq('phone_number', currentUser.phone_number)
-            .eq('status', 'planned'),
-        supabaseClient.from('pan_daily_capacity')
-            .select('target_date, available_capacity')
-            .in('target_date', dates14),
-        supabaseClient.from('pan_released_slots')
-            .select('target_date')
-            .in('target_date', dates14)
-            .eq('status', 'available')
-            .eq('release_type', 'public'),
-        supabaseClient.from('pan_settings')
-            .select('value')
-            .eq('key', 'base_daily_capacity')
-            .single()
-    ]);
-
-    const baseDefault = setRes.data ? Number(setRes.data.value) : 4;
-    studentPlannedDates = planRes.data ? planRes.data.map(d => d.target_date) : [];
-    studentOriginalPlannedDates = [...studentPlannedDates];
-
-    // محاسبه ظرفیت آزاد واقعی برای هر روز
-    studentDayCapacities = {};
-    const capMap = {};
-    (capRes.data || []).forEach(c => { capMap[c.target_date] = Number(c.available_capacity); });
-
-    const relCountMap = {};
-    (relRes.data || []).forEach(r => { relCountMap[r.target_date] = (relCountMap[r.target_date] || 0) + 1; });
-
-    dates14.forEach(dt => {
-        const baseCap = (dt in capMap) ? capMap[dt] : baseDefault;
-        studentDayCapacities[dt] = baseCap + (relCountMap[dt] || 0);
-    });
-
+    const rows = data || [];
+    studentPlannedDates = rows.filter(r => r.status === 'planned').map(r => r.target_date);
+    studentLockedMissedDates = rows.filter(r => r.is_locked || r.status === 'locked_missed').map(r => r.target_date);
     renderStudentPlanGrid();
 }
 
@@ -998,40 +1138,26 @@ function renderStudentPlanGrid() {
         const dayNum = shamsi.split('-')[2];
         const shortDay = getShortWeekday(d);
 
-        let isSelected = studentPlannedDates.includes(shamsi);
-        let wasOriginallySelected = studentOriginalPlannedDates.includes(shamsi);
-        let availCap = studentDayCapacities[shamsi] ?? 0;
-        let isFull = !isSelected && !wasOriginallySelected && availCap <= 0;
-        let isLockedForCancel = isSelected && i < 2;
+        const isSelected = studentPlannedDates.includes(shamsi);
+        const isLockedByRule = i < 3 || studentLockedMissedDates.includes(shamsi);
 
         let cls = 'compact-day-cell';
-        let sub = `${availCap} نفر`;
-        let clickAttr = `onclick="toggleStudentPlanDate('${shamsi}', ${i})"`;
+        let sub = 'آزاد';
+        if (isLockedByRule && isSelected) { cls += ' locked'; sub = 'قفل'; }
+        else if (isLockedByRule) { cls += ' disabled'; sub = 'روزانه'; }
+        else if (isSelected) { cls += ' selected'; sub = 'حضور'; }
 
-        if (isLockedForCancel) {
-            cls += ' locked';
-            sub = 'قفل';
-        } else if (isSelected) {
-            cls += ' selected';
-            sub = 'حضور';
-        } else if (isFull) {
-            cls += ' disabled';
-            sub = 'تکمیل';
-            clickAttr = '';
-        }
-
-        grid.innerHTML += `<div class="${cls}" ${clickAttr}><div class="c-weekday">${shortDay}</div><div class="c-num">${dayNum}</div><div class="c-sub">${sub}</div></div>`;
+        grid.innerHTML += `<div class="${cls}" onclick="toggleStudentPlanDate('${shamsi}', ${i})"><div class="c-weekday">${shortDay}</div><div class="c-num">${dayNum}</div><div class="c-sub">${sub}</div></div>`;
     }
 }
 
 function toggleStudentPlanDate(dateStr, dayOffset) {
+    if (dayOffset < 3 || studentLockedMissedDates.includes(dateStr)) {
+        return showToast('کمتر از ۳ روز مانده قفل است؛ برای حضور از رزرو روزانه استفاده کنید.', 'warning');
+    }
     if (studentPlannedDates.includes(dateStr)) {
-        if (dayOffset < 2) return showToast('لغو حضور فقط تا حداقل ۲ روز قبل امکان‌پذیر است.', 'warning');
         studentPlannedDates = studentPlannedDates.filter(d => d !== dateStr);
     } else {
-        let wasOrig = studentOriginalPlannedDates.includes(dateStr);
-        let availCap = studentDayCapacities[dateStr] ?? 0;
-        if (!wasOrig && availCap <= 0) return showToast('ظرفیت این روز تکمیل است.', 'warning');
         if (studentPlannedDates.length >= 15) return showToast('سقف ۱۵ روزه این ماه تکمیل شده است.', 'warning');
         studentPlannedDates.push(dateStr);
     }
@@ -1041,12 +1167,20 @@ function toggleStudentPlanDate(dateStr, dayOffset) {
 async function saveStudentPlanDays() {
     document.getElementById('mainLoader').style.display = 'flex';
     try {
-        await supabaseClient.from('pan_student_plan_days').delete().eq('phone_number', currentUser.phone_number);
+        await supabaseClient.from('pan_student_plan_days')
+            .delete()
+            .eq('phone_number', currentUser.phone_number)
+            .neq('status', 'locked_missed');
+
         if (studentPlannedDates.length > 0) {
-            const inserts = studentPlannedDates.map(dt => ({ phone_number: currentUser.phone_number, target_date: dt, status: 'planned' }));
+            const inserts = studentPlannedDates.map(dt => ({
+                phone_number: currentUser.phone_number,
+                target_date: dt,
+                status: 'planned',
+                is_locked: false
+            }));
             await supabaseClient.from('pan_student_plan_days').insert(inserts);
         }
-        studentOriginalPlannedDates = [...studentPlannedDates];
         document.getElementById('mainLoader').style.display = 'none';
         showToast('برنامه حضور شما ذخیره شد.', 'success');
         await loadStudentPlanDays();
