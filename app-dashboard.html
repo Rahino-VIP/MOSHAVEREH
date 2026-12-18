@@ -483,15 +483,11 @@
         </select>
     </div>
 
-    <div style="background: rgba(255,255,255,0.05); border: 1px dashed rgba(255,255,255,0.2); padding: 10px 12px; border-radius: 12px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px;">
-        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; font-weight: bold; color: #f8fafc;">
-            <input type="checkbox" id="chkCipChargeGuest" checked style="width: 16px; height: 16px; accent-color: var(--primary);">
-            <span>دریافت هزینه / سهم از مهمان یا VIP</span>
-        </label>
-        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; font-weight: bold; color: #f8fafc;">
-            <input type="checkbox" id="chkCipWaiveShare" style="width: 16px; height: 16px; accent-color: #ec4899;">
-            <span>از سهم خودم (CIP) می‌گذرم (رایگان/توافقی)</span>
-        </label>
+    <div class="form-group" style="margin-bottom: 12px;">
+        <select id="cipBillingMode" class="form-input" style="padding: 11px; font-size: 12.5px;">
+            <option value="charged">دریافت سهم / هزینه (پولی)</option>
+            <option value="free_waived">رایگان / گذشت از سهم (بدون پرداخت)</option>
+        </select>
     </div>
 
     <button class="btn-submit" id="btnSubmitCipInvite" style="padding: 13px; font-size: 13px; background: linear-gradient(135deg, #ec4899, #be185d);" onclick="submitCipInvite()" disabled>ثبت دعوت CIP (۰ روز)</button>
@@ -871,6 +867,28 @@
             <button class="btn-submit" style="background: var(--danger); margin-top: 15px; box-shadow: 0 10px 25px rgba(239, 68, 68, 0.3);" onclick="submitCancellation()">تایید و ارسال درخواست لغو</button>
         </div>
     </div>
+
+    <div class="modal-overlay" id="cipUpgradePayModal" style="display:none; justify-content:center; align-items:center; z-index:9999;">
+    <div class="glass-panel" style="width:92%; max-width:410px; padding:24px 20px; border-radius:26px;">
+        <h3 style="text-align:center; color:#f472b6; font-weight:900; margin-bottom:14px;">پرداخت سهم ارتقای اتاق CIP</h3>
+        <div style="text-align:center; font-size:15px; font-weight:bold; margin-bottom:16px;">
+            مبلغ قابل پرداخت: <span id="cipPayAmountTxt" style="color:var(--success);">0 تومان</span>
+        </div>
+        <div style="background:var(--glass-highlight); border:1px dashed var(--accent); border-radius:16px; padding:14px; text-align:center; margin-bottom:14px;">
+            <div style="font-size:18px; font-weight:900; letter-spacing:3px; direction:ltr;">6219861810380484</div>
+            <div style="font-size:12px; color:var(--text-muted); margin:6px 0 10px;">به نام: ارشاد شفیعی</div>
+            <button class="copy-btn" onclick="copyCard()">کپی شماره کارت</button>
+        </div>
+        <label class="file-upload" id="cipPayUploadBox" style="padding:18px;">
+            <div id="cipPayUploadText" style="font-size:12.5px; font-weight:bold;">آپلود تصویر فیش واریزی</div>
+            <input type="file" accept="image/*" onchange="handleCipPayFileSelect(event)">
+        </label>
+        <div style="display:flex; gap:10px;">
+            <button class="btn-submit" id="btnConfirmCipPay" style="flex:2; padding:13px;" onclick="confirmCipUpgradeWithReceipt()" disabled>تأیید پرداخت و ارتقا</button>
+            <button class="btn-action" style="flex:1; padding:13px;" onclick="closeCipUpgradePayModal()">انصراف</button>
+        </div>
+    </div>
+</div>
     
     <script src="app.js"></script>
 </body>
