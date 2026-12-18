@@ -628,19 +628,27 @@
         }
 
         async function actionEntry(nid, btn) {
-            btn.innerHTML = '⏳...'; btn.disabled = true;
-            try {
-                const { data, error } = await supabaseClient.rpc('register_entry', { p_nid: nid });
-                if (error) throw error;
-                if (data && typeof data === 'string' && data.includes('⚠️')) {
-                    alert(data); 
-                }
-                await fetchAttendanceData(); 
-            } catch (err) {
-                alert("خطا در ثبت ورود.");
-                btn.innerHTML = '📥 <span class="hide-mobile">ثبت ورود</span>'; btn.disabled = false;
-            }
+    const st = allData.find(x => x.nid === nid);
+    if (st && st.vipAbsenceStatus) {
+        const msg = st.vipAbsenceStatus === 'booked'
+            ? 'این دانش‌آموز VIP برای امروز عدم حضور زده و جایگزینش رزرو شده است. مطمئنید حضور خودش را ثبت می‌کنید؟'
+            : 'این دانش‌آموز VIP برای امروز عدم حضور اعلام کرده است. مطمئنید حضورش را ثبت می‌کنید؟';
+        if (!confirm(msg)) return;
+    }
+
+    btn.innerHTML = '⏳...'; btn.disabled = true;
+    try {
+        const { data, error } = await supabaseClient.rpc('register_entry', { p_nid: nid });
+        if (error) throw error;
+        if (data && typeof data === 'string' && data.includes('⚠️')) {
+            alert(data);
         }
+        await fetchAttendanceData();
+    } catch (err) {
+        alert("خطا در ثبت ورود.");
+        btn.innerHTML = '📥 <span class="hide-mobile">ثبت ورود</span>'; btn.disabled = false;
+    }
+}
 
         async function actionExit(nid, btn) {
             btn.innerHTML = '⏳...'; btn.disabled = true;
