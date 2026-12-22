@@ -327,3 +327,52 @@ html, body {
     -webkit-overflow-scrolling: touch !important;
 }
 
+/* ==========================================
+   🛡️ نوار مراقب و انتخاب سریع دانش‌آموز
+   ========================================== */
+.monitor-bar {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 20px;
+    background: var(--glass-bg);
+    border-bottom: 1px solid var(--glass-border);
+    z-index: 90;
+    flex-shrink: 0;
+}
+
+.monitor-bar.active {
+    display: flex;
+}
+
+.monitor-top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--primary);
+}
+
+.monitor-controls {
+    display: flex;
+    gap: 8px;
+}
+
+.monitor-controls .form-input {
+    margin-bottom: 0 !important;
+    padding: 10px 12px !important;
+    font-size: 12.5px !important;
+    border-radius: 14px !important;
+}
+
+.monitor-mini-btn {
+    background: var(--primary-fade);
+    color: var(--primary);
+    border: 1px solid var(--primary);
+    border-radius: 10px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+}
