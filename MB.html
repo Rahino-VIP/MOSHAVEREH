@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>بوفه هوشمند — پنل مراقب</title>
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" />
+    <link rel="stylesheet" href="bufe.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="glow-1"></div>
+        <div class="glow-2"></div>
+
+        <header>
+            <div class="header-title">
+                <svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+                بوفه <span>مراقب</span>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <button class="icon-btn" id="btnAdminLogout" style="display: none; width: auto; padding: 0 12px; font-size: 12px; font-weight: 800;" onclick="adminLogout()">خروج ادمین</button>
+                <button class="icon-btn" onclick="document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark')">
+                    <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- نوار انتخاب سریع دانش‌آموزان امروز -->
+        <div class="monitor-bar" id="monitorBar">
+            <div class="monitor-top-row">
+                <span id="monitorAdminLabel">مراقب: ...</span>
+                <div style="display: flex; gap: 6px; align-items: center;">
+                    <span id="monitorCountLabel" style="color: var(--text-muted);">۰ نفر امروز</span>
+                    <button class="monitor-mini-btn" onclick="loadTodayStudents()">بروزرسانی</button>
+                </div>
+            </div>
+            <div class="monitor-controls">
+                <input type="text" id="inpMonitorSearch" class="form-input" style="flex: 1;" placeholder="جستجوی نام یا شماره..." oninput="filterMonitorStudents()">
+                <select id="selMonitorStudent" class="form-input" style="flex: 1.5;" onchange="onSelectMonitorStudent(this.value)">
+                    <option value="">انتخاب دانش‌آموز...</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="loader" id="loader"><div class="spinner"></div><div id="loaderText">کمی صبر کنید...</div></div>
+
+        <div class="welcome-overlay" id="welcomeOverlay">
+            <div class="welcome-icon">
+                <svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+            </div>
+            <h1 id="welcomeName">خوش آمدید!</h1>
+            <p>در حال آماده‌سازی اطلاعات...</p>
+        </div>
+
+        <!-- صفحه لاگین فقط برای ادمین/مراقب -->
+        <div id="view-auth" class="view-section active" style="padding-top: 20px;">
+            <div class="auth-container">
+                <div class="auth-box glass-panel">
+                    <div class="auth-icon">
+                        <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                    </div>
+                    <div class="header-box">
+                        <h1>ورود مراقب / سرپرست</h1>
+                        <p>با نام کاربری و رمز مدیریت وارد شوید</p>
+                    </div>
+                    <input type="tel" id="adminPhone" class="form-input" placeholder="شماره موبایل ادمین" maxlength="11" autocomplete="off">
+                    <input type="password" id="adminPass" class="form-input" placeholder="رمز عبور" autocomplete="off">
+                    <button class="btn btn-primary" onclick="adminLogin()">ورود به پنل بوفه</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- حالت خالی قبل از انتخاب دانش‌آموز -->
+        <div id="view-select-prompt" class="view-section">
+            <div class="empty-state" style="margin-top: 60px;">
+                <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                <div class="empty-text-title">یک دانش‌آموز را انتخاب کنید</div>
+                <div class="empty-text-sub">از نوار بالا، دانش‌آموز مورد نظر از لیست امروز را انتخاب کنید تا حساب بوفه‌اش باز شود.</div>
+            </div>
+        </div>
+
+        <!-- فروشگاه -->
+        <div id="view-store" class="view-section">
+            <div class="category-nav" id="catNav"></div>
+            <div class="store-content" id="storeScroll"></div>
+        </div>
+
+        <!-- سبد خرید -->
+        <div id="view-cart" class="view-section">
+            <div class="view-title"><svg viewBox="0 0 24 24"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg> سبد خرید دانش‌آموز</div>
+
+            <div class="checkout-box glass-panel" id="checkoutBox" style="display: none;">
+                <div id="cartItemsContainer"></div>
+                <div class="payment-options">
+                    <div style="font-size: 13px; color: var(--text-main); font-weight: 900; margin-bottom: 12px;">روش پرداخت:</div>
+                    <label class="pay-option active" id="lblWallet">
+                        <input type="radio" name="payMethod" value="wallet" checked onchange="updateCartUI()">
+                        <svg viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
+                        <div class="pay-option-content">
+                            <div class="pay-title">کیف پول</div>
+                            <div class="pay-subtitle">موجودی: <span id="walletLabelBadge" style="direction: ltr; display: inline-block;">...</span></div>
+                        </div>
+                    </label>
+                    <label class="pay-option" id="lblCash">
+                        <input type="radio" name="payMethod" value="cash" onchange="updateCartUI()">
+                        <svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2"></circle><path d="M6 12h.01M18 12h.01"></path></svg>
+                        <div class="pay-option-content">
+                            <div class="pay-title">پرداخت نقدی</div>
+                            <div class="pay-subtitle">دریافت نقدی توسط مراقب</div>
+                        </div>
+                    </label>
+                </div>
+                <div class="summary-total">
+                    <span style="font-size: 14px; color: var(--text-muted); font-weight: bold;">جمع فاکتور:</span>
+                    <span style="font-size: 20px; color: var(--primary); font-weight: 900;" id="totalPriceLabel">0 تومان</span>
+                </div>
+                <div id="checkoutStatusMsg" class="alert-box" style="margin-top: 20px; margin-bottom: 0;">موجودی کیف پول دانش‌آموز کافی نیست!</div>
+                <button class="btn-checkout" id="btnCheckout" onclick="processCheckout()">تایید نهایی و ثبت سفارش</button>
+            </div>
+
+            <div id="emptyCartMsg" class="empty-state" style="display: none;">
+                <svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+                <div class="empty-text-title">سبد خرید خالی است</div>
+                <div class="empty-text-sub">محصولات مورد نظر را از فروشگاه اضافه کنید</div>
+            </div>
+        </div>
+
+        <!-- پروفایل و شارژ -->
+        <div id="view-profile" class="view-section">
+            <div class="view-title"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg> حساب دانش‌آموز</div>
+
+            <div class="wallet-card glass-panel">
+                <div class="wallet-title" id="profileStudentName">موجودی کیف پول</div>
+                <div class="wallet-balance" id="profileWalletBalance"><span style="direction: ltr; display:inline-block;">0</span> <span style="font-size: 16px;">تومان</span></div>
+                <div class="wallet-limit">(سقف اعتبار خرید: ۲۰۰,۰۰۰- تومان)</div>
+            </div>
+
+            <div class="charge-section glass-panel">
+                <div class="charge-title"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg> شارژ کیف پول</div>
+
+                <div class="tab-buttons">
+                    <button class="btn-tab active" id="btnTabReceipt" onclick="switchChargeTab('receipt')">کارت به کارت</button>
+                    <button class="btn-tab" id="btnTabCash" onclick="switchChargeTab('cash')">نقدی (حضوری)</button>
+                </div>
+
+                <div class="quick-amounts" id="quickAmountsContainer"></div>
+                <input type="number" id="inpChargeAmount" class="form-input" placeholder="مبلغ دلخواه (تومان)">
+
+                <div id="receiptBox">
+                    <div class="card-info-box">
+                        <div style="font-size: 11px; color: var(--text-muted); font-weight: bold;">مبلغ را به کارت زیر واریز نمایید:</div>
+                        <div style="font-size: 22px; font-weight: 900; letter-spacing: 3px; margin: 8px 0; color: var(--text-main); direction: ltr;">6219861810380484</div>
+                        <div style="font-size: 13px; font-weight: bold; color: var(--text-main); margin-bottom: 15px;">به نام: <span style="color: var(--primary);">ارشاد شفیعی</span></div>
+                        <button class="copy-btn" onclick="navigator.clipboard.writeText('6219861810380484'); alert('شماره کارت کپی شد.')">کپی شماره کارت</button>
+                    </div>
+                    <label class="file-upload" id="uploadBox">
+                        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                        <div id="uploadText" style="font-weight: 900; font-size: 13px;">تصویر فیش را آپلود کنید</div>
+                        <input type="file" id="receiptFile" accept="image/*" onchange="handleReceiptSelect(event)">
+                    </label>
+                </div>
+
+                <button class="btn-checkout disabled" id="btnSubmitCharge" onclick="submitChargeRequest()" disabled>ثبت درخواست شارژ</button>
+            </div>
+
+            <div class="menu-list glass-panel">
+                <div class="menu-item" onclick="loadHistory()">
+                    <div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> تاریخچه تراکنش‌ها</div>
+                    <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </div>
+                <div class="menu-item danger" onclick="clearSelectedStudent()">
+                    <div><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg> بستن حساب این دانش‌آموز</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- تاریخچه -->
+        <div id="view-history" class="view-section">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <h2 class="view-title" style="margin: 0;"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> تاریخچه</h2>
+                <button class="icon-btn" onclick="switchView('view-profile', document.querySelectorAll('.nav-item')[2])">
+                    <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </button>
+            </div>
+            <div id="historyContainer">
+                <div class="empty-state">در حال دریافت...</div>
+            </div>
+        </div>
+
+        <!-- نوار پایین شناور (فقط بعد از انتخاب دانش‌آموز نمایش داده می‌شود) -->
+        <div class="bottom-nav-wrapper" id="bottomNavWrapper" style="display: none;">
+            <nav class="bottom-nav" id="bottomNav">
+                <div class="nav-item active" onclick="switchView('view-store', this)">
+                    <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                    <div class="nav-text">فروشگاه</div>
+                </div>
+                <div class="nav-item" onclick="switchView('view-cart', this)">
+                    <svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+                    <div class="nav-text">سبد خرید</div>
+                    <div class="cart-badge" id="cartBadge" style="display: none;">0</div>
+                </div>
+                <div class="nav-item" onclick="switchView('view-profile', this)">
+                    <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    <div class="nav-text">پروفایل</div>
+                </div>
+            </nav>
+        </div>
+    </div>
+
+    <script src="bufe-monitor.js"></script>
+</body>
+</html>
