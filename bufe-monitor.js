@@ -183,21 +183,62 @@ async function loadTodayStudents() {
     }
 }
 
+function formatMoney(amount) {
+    const num = Number(amount || 0);
+    const sign = num < 0 ? '-' : '';
+    return `<span class="money-ltr">${sign}${Math.abs(num).toLocaleString()}</span>`;
+}
+
+function toggleStudentPicker(e) {
+    if (e) e.stopPropagation();
+    const menu = document.getElementById('pickerMenu');
+    const trigger = document.getElementById('pickerTrigger');
+    const isOpen = menu.classList.contains('open');
+    if (isOpen) {
+        menu.classList.remove('open');
+        return;
+    }
+    const rect = trigger.getBoundingClientRect();
+    menu.style.top = `${Math.round(rect.bottom + 6)}px`;
+    menu.classList.add('open');
+    setTimeout(() => {
+        const inp = document.getElementById('inpMonitorSearch');
+        if (inp) inp.focus();
+    }, 40);
+}
+
+document.addEventListener('click', (e) => {
+    const menu = document.getElementById('pickerMenu');
+    const trigger = document.getElementById('pickerTrigger');
+    if (!menu || !menu.classList.contains('open')) return;
+    if (!menu.contains(e.target) && (!trigger || !trigger.contains(e.target))) {
+        menu.classList.remove('open');
+    }
+});
+
 function renderMonitorDropdown(list) {
-    const sel = document.getElementById('selMonitorStudent');
-    const currentVal = activeUser ? activeUser.phone_number : '';
+    const container = document.getElementById('pickerList');
+    if (!container) return;
     document.getElementById('monitorCountLabel').innerText = `${list.length} نفر امروز`;
 
-    sel.innerHTML = '<option value="">انتخاب دانش‌آموز...</option>' + list.map(st => {
-        const sign = st.wallet_balance < 0 ? '-' : '';
-        const balTxt = `${sign}${Math.abs(st.wallet_balance).toLocaleString()}`;
-        const selectedAttr = st.phone_number === currentVal ? 'selected' : '';
-        return `<option value="${st.phone_number}" ${selectedAttr}>${st.full_name} (${st.plan_label}) — ${balTxt}</option>`;
+    if (!list.length) {
+        container.innerHTML = '<div style="padding:12px; text-align:center; font-size:11.5px; color:#94a3b8;">دانش‌آموزی یافت نشد.</div>';
+        return;
+    }
+
+    container.innerHTML = list.map(st => {
+        const isActive = activeUser && activeUser.phone_number === st.phone_number;
+        const balColor = st.wallet_balance < 0 ? 'var(--danger)' : 'var(--success)';
+        return `
+            <div class="picker-item ${isActive ? 'active' : ''}" onclick="onSelectMonitorStudent('${st.phone_number}')">
+                <span>${st.full_name} <span class="picker-meta">(${st.plan_label})</span></span>
+                <span style="color:${balColor};">${formatMoney(st.wallet_balance)}</span>
+            </div>`;
     }).join('');
 }
 
 function filterMonitorStudents() {
-    const term = document.getElementById('inpMonitorSearch').value.trim().toLowerCase();
+    const term = toEnglishDigits(document.getElementById('inpMonitorSearch').value.trim()).toLowerCase();
     if (!term) return renderMonitorDropdown(todayStudents);
     const filtered = todayStudents.filter(st =>
         st.full_name.toLowerCase().includes(term) || st.phone_number.includes(term)
@@ -206,9 +247,12 @@ function filterMonitorStudents() {
 }
 
 async function onSelectMonitorStudent(phone) {
+    document.getElementById('pickerMenu').classList.remove('open');
     if (!phone) return clearSelectedStudent();
 
-    // پاک‌سازی کامل سبد و فیش دانش‌آموز قبلی
+    const found = todayStudents.find(s => s.phone_number === phone);
+    document.getElementById('pickerSelectedText').innerText = found ? `${found.full_name} (${found.plan_label})` : phone;
+
     cart = [];
     receiptBase64 = "";
     updateBadge();
@@ -222,7 +266,7 @@ function clearSelectedStudent() {
     cart = [];
     receiptBase64 = "";
     updateBadge();
-    document.getElementById('selMonitorStudent').value = '';
+    document.getElementById('pickerSelectedText').innerText = 'انتخاب دانش‌آموز امروز...';
     document.getElementById('bottomNavWrapper').style.display = 'none';
     switchView('view-select-prompt');
 }
@@ -280,15 +324,12 @@ async function openStudentBuffetSession() {
 }
 
 function updateWalletLabels() {
-    let sign = userWalletBalance < 0 ? '-' : '';
-    let absVal = Math.abs(userWalletBalance).toLocaleString();
-    document.getElementById('walletLabelBadge').innerHTML = `<span style="direction:ltr; display:inline-block;">${sign}${absVal}</span> تومان`;
+    document.getElementById('walletLabelBadge').innerHTML = `${formatMoney(userWalletBalance)} تومان`;
     const profileBal = document.getElementById('profileWalletBalance');
-    profileBal.innerHTML = `<span style="direction:ltr; display:inline-block;">${sign}${absVal}</span> <span style="font-size: 16px;">تومان</span>`;
+    profileBal.innerHTML = `${formatMoney(userWalletBalance)} <span style="font-size: 16px;">تومان</span>`;
     if (userWalletBalance < 0) profileBal.classList.add('negative');
     else profileBal.classList.remove('negative');
 
-    // همگام‌سازی موجودی در لیست کشویی بالا
     const idx = todayStudents.findIndex(s => s.phone_number === activeUser?.phone_number);
     if (idx > -1) {
         todayStudents[idx].wallet_balance = userWalletBalance;
