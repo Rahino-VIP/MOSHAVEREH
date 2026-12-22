@@ -29,20 +29,24 @@
 
         <!-- نوار انتخاب سریع دانش‌آموزان امروز -->
         <div class="monitor-bar" id="monitorBar">
-            <div class="monitor-top-row">
-                <span id="monitorAdminLabel">مراقب: ...</span>
-                <div style="display: flex; gap: 6px; align-items: center;">
-                    <span id="monitorCountLabel" style="color: var(--text-muted);">۰ نفر امروز</span>
-                    <button class="monitor-mini-btn" onclick="loadTodayStudents()">بروزرسانی</button>
-                </div>
-            </div>
-            <div class="monitor-controls">
-                <input type="text" id="inpMonitorSearch" class="form-input" style="flex: 1;" placeholder="جستجوی نام یا شماره..." oninput="filterMonitorStudents()">
-                <select id="selMonitorStudent" class="form-input" style="flex: 1.5;" onchange="onSelectMonitorStudent(this.value)">
-                    <option value="">انتخاب دانش‌آموز...</option>
-                </select>
-            </div>
+    <div class="monitor-top-row">
+        <span id="monitorAdminLabel">مراقب: ...</span>
+        <div style="display: flex; gap: 6px; align-items: center;">
+            <span id="monitorCountLabel" style="color: var(--text-muted);">۰ نفر امروز</span>
+            <button class="monitor-mini-btn" onclick="loadTodayStudents()">بروزرسانی</button>
         </div>
+    </div>
+    <div class="custom-picker">
+        <button type="button" class="picker-trigger" id="pickerTrigger" onclick="toggleStudentPicker(event)">
+            <span id="pickerSelectedText">انتخاب دانش‌آموز امروز...</span>
+            <span>▾</span>
+        </button>
+        <div class="picker-menu" id="pickerMenu">
+            <input type="text" class="picker-search" id="inpMonitorSearch" placeholder="جستجوی نام یا شماره..." oninput="filterMonitorStudents()">
+            <div id="pickerList"></div>
+        </div>
+    </div>
+</div>
 
         <div class="loader" id="loader"><div class="spinner"></div><div id="loaderText">کمی صبر کنید...</div></div>
 
