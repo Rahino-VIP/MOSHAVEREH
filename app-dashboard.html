@@ -530,6 +530,21 @@
                     <div id="newPlansContainer" class="store-grid"></div>
 
                     <div id="bookingCheckoutSection" style="display: none; margin-top: 30px; animation: fadeInView 0.4s;">
+
+                        <div id="planPolicyBox" style="display: none; margin-bottom: 22px;">
+    <div class="section-title">انتخاب مدل طرح (تفاوت قیمت و قوانین)</div>
+    <div class="dur-segments" style="gap: 8px;">
+        <button type="button" class="dur-seg active" id="segPolicyShared" onclick="setPlanPolicy('shared')" style="flex: 1; padding: 12px 10px; line-height: 1.5;">
+            <div style="font-weight: 900;">مدل اقتصادی</div>
+            <div style="font-size: 10.5px; opacity: 0.85;">ارزان‌تر • بدون سهم ۵۰٪</div>
+        </button>
+        <button type="button" class="dur-seg" id="segPolicyExclusive" onclick="setPlanPolicy('exclusive')" style="flex: 1; padding: 12px 10px; line-height: 1.5;">
+            <div style="font-weight: 900;">مدل انعطاف‌پذیر</div>
+            <div style="font-size: 10.5px; opacity: 0.85;">گران‌تر • اعلام غیبت و ۵۰٪</div>
+        </button>
+    </div>
+    <div id="planPolicyDesc" style="font-size: 11.5px; color: var(--text-muted); margin-top: 10px; line-height: 1.8; background: var(--glass-highlight); padding: 10px 12px; border-radius: 12px;"></div>
+</div>
                         
                         <div id="monDateSelectionBox">
                             <div class="section-title">تاریخ شروع</div>
