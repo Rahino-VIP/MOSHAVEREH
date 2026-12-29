@@ -1464,6 +1464,29 @@ function openRenewal() {
     setTimeout(() => { if (checkoutBox) checkoutBox.scrollIntoView({ behavior: 'smooth' }); }, 100);
 }
 
+function setPlanPolicy(policy) {
+    selectedAbsencePolicy = policy;
+    const baseGroup = (monState.planType || '').replace(/_(shared|exclusive)$/, '');
+    const variants = groupedPlanVariants[baseGroup] || {};
+    const chosen = variants[policy] || variants.shared || variants.exclusive;
+
+    document.getElementById('segPolicyShared')?.classList.toggle('active', policy === 'shared');
+    document.getElementById('segPolicyExclusive')?.classList.toggle('active', policy === 'exclusive');
+
+    const descEl = document.getElementById('planPolicyDesc');
+    if (descEl) {
+        descEl.innerHTML = policy === 'exclusive'
+            ? 'در <strong>مدل انعطاف‌پذیر</strong> (گران‌تر)، در پنل می‌توانید روزهای عدم حضور را ثبت کنید و در صورت رزرو و حضور جایگزین، ۵۰٪ سهم روزانه به کیف پول شما واریز می‌شود.'
+            : 'در <strong>مدل اقتصادی</strong> (ارزان‌تر)، هزینه کمتر است؛ در سایت گزینه اعلام عدم حضور ندارد و در صورت غیبت، پانسیون می‌تواند روزانه بگیرد (بدون سهم ۵۰٪).';
+    }
+
+    if (chosen) {
+        monState.planType = chosen.type;
+        monState.basePrice = Number(chosen.base_price);
+        calculateMonthly();
+    }
+}
+
 function selectNewPlan(type, price) {
     monState.txType = 'new';
 
@@ -1775,6 +1798,7 @@ async function submitMonthly() {
             invoice_id: invData.id,
             phone_number: currentUser.phone_number,
             plan_type: monState.planType,
+            absence_policy: selectedAbsencePolicy,
             start_date: baseDateStr,
             end_date: endDateStr,
             status: 'active'
@@ -1818,7 +1842,7 @@ async function submitMonthly() {
 
         const { data: srv } = await supabaseClient.from('services').select('capacity').eq('type', monState.planType).single();
         if (srv && srv.capacity > 0) await supabaseClient.from('services').update({ capacity: srv.capacity - 1 }).eq('type', monState.planType);
-
+        
         if (currentMonPromoData) {
             await supabaseClient.from('promos_codes').update({ used_count: currentMonPromoData.used_count + 1 }).eq('id', currentMonPromoData.id);
         }
