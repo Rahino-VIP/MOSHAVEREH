@@ -643,18 +643,25 @@ function renderGatewayActive(pansion) {
     document.getElementById('activeSubGateway').style.display = 'block';
     document.getElementById('noSubGateway').style.display = 'none';
     let remainDays = calcShamsiRemainDays(pansion.end_date);
-    let html = `<div class="gateway-card"><div class="gw-header"><div><div style="font-size: 11px; opacity: 0.9;">پانسیون و میز اختصاصی</div><div class="gw-title" style="direction: rtl;">طرح <span style="direction: ltr; display: inline-block; font-family: sans-serif;">${pansion.service_type.toUpperCase()}</span></div></div><div class="gw-status">✔ فعال</div></div><div class="gw-progress-container"><div class="gw-progress-texts"><span>تا ${pansion.end_date.replace(/-/g, '/')}</span><span>${remainDays} روز مانده</span></div><div class="progress-track"><div class="progress-fill" style="width: 100%;"></div></div></div></div>`;
-    document.getElementById('gwCardContainer').innerHTML = html;
 
     const pType = (pansion.service_type || pansion.plan_type || '').toLowerCase();
-    const isExclusive = (pansion.absence_policy || 'shared') === 'exclusive';
+    const isVip = pType === 'vip' || pType.startsWith('vip_');
+    const isCip = pType === 'cip' || pType.startsWith('cip_');
+    const isExclusive = (pansion.absence_policy || (pType.endsWith('_exclusive') ? 'exclusive' : 'shared')) === 'exclusive';
+
+    const displayType = pType === 'vip_exclusive' ? 'VIP (انعطاف‌پذیر)'
+        : pType === 'vip_shared' ? 'VIP (اقتصادی)'
+        : pType.toUpperCase();
+
+    let html = `<div class="gateway-card"><div class="gw-header"><div><div style="font-size: 11px; opacity: 0.9;">پانسیون و میز اختصاصی</div><div class="gw-title" style="direction: rtl;">طرح <span style="direction: ltr; display: inline-block; font-family: sans-serif;">${displayType}</span></div></div><div class="gw-status">✔ فعال</div></div><div class="gw-progress-container"><div class="gw-progress-texts"><span>تا ${pansion.end_date.replace(/-/g, '/')}</span><span>${remainDays} روز مانده</span></div><div class="progress-track"><div class="progress-fill" style="width: 100%;"></div></div></div></div>`;
+    document.getElementById('gwCardContainer').innerHTML = html;
 
     const btnVip = document.getElementById('btnVipAbsence');
     const btnCip = document.getElementById('btnCipInvite');
     const btnStu = document.getElementById('btnStudentPlanDays');
 
-    if (btnVip) btnVip.style.display = (pType === 'vip' && isExclusive) ? 'block' : 'none';
-    if (btnCip) btnCip.style.display = (pType === 'cip' && isExclusive) ? 'block' : 'none';
+    if (btnVip) btnVip.style.display = (isVip && isExclusive) ? 'block' : 'none';
+    if (btnCip) btnCip.style.display = isCip ? 'block' : 'none';
     if (btnStu) btnStu.style.display = (pType === 'student_plan') ? 'block' : 'none';
 
     loadMyPrivateInvites();
