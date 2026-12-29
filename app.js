@@ -1464,9 +1464,11 @@ function openRenewal() {
     setTimeout(() => { if (checkoutBox) checkoutBox.scrollIntoView({ behavior: 'smooth' }); }, 100);
 }
 
+let selectedBasePlanGroup = '';
+
 function setPlanPolicy(policy) {
     selectedAbsencePolicy = policy;
-    const baseGroup = (monState.planType || '').replace(/_(shared|exclusive)$/, '');
+    const baseGroup = selectedBasePlanGroup || (monState.planType || '').replace(/_(shared|exclusive)$/, '');
     const variants = groupedPlanVariants[baseGroup] || {};
     const chosen = variants[policy] || variants.shared || variants.exclusive;
 
@@ -1475,20 +1477,27 @@ function setPlanPolicy(policy) {
 
     const descEl = document.getElementById('planPolicyDesc');
     if (descEl) {
-        descEl.innerHTML = policy === 'exclusive'
-            ? 'در <strong>مدل انعطاف‌پذیر</strong> (گران‌تر)، در پنل می‌توانید روزهای عدم حضور را ثبت کنید و در صورت رزرو و حضور جایگزین، ۵۰٪ سهم روزانه به کیف پول شما واریز می‌شود.'
-            : 'در <strong>مدل اقتصادی</strong> (ارزان‌تر)، هزینه کمتر است؛ در سایت گزینه اعلام عدم حضور ندارد و در صورت غیبت، پانسیون می‌تواند روزانه بگیرد (بدون سهم ۵۰٪).';
+        if (baseGroup === 'cip') {
+            descEl.innerHTML = policy === 'exclusive'
+                ? 'در <strong>مدل انعطاف‌پذیر CIP</strong>، در پنل می‌توانید مهمان بیرونی یا عضو VIP را معرفی کنید و در صورت پرداخت، ۵۰٪ سهم به کیف پول شما واریز می‌شود.'
+                : 'در <strong>مدل اقتصادی CIP</strong>، پانسیون روزانه عمومی نمی‌گیرد؛ در صورت عدم حضور، تنها در صورتی که خودتان فرد جایگزین معرفی کنید امکان استفاده وجود دارد (بدون دکمه و سهم ۵۰٪ در سایت).';
+        } else {
+            descEl.innerHTML = policy === 'exclusive'
+                ? 'در <strong>مدل انعطاف‌پذیر VIP</strong> (گران‌تر)، در پنل می‌توانید روزهای عدم حضور را ثبت کنید و در صورت رزرو و حضور جایگزین، ۵۰٪ سهم روزانه به کیف پول شما واریز می‌شود.'
+                : 'در <strong>مدل اقتصادی VIP</strong> (ارزان‌تر)، هزینه کمتر است؛ در سایت گزینه اعلام عدم حضور ندارد و در صورت غیبت، پانسیون می‌تواند روزانه بگیرد (بدون سهم ۵۰٪).';
+        }
     }
 
     if (chosen) {
         monState.planType = chosen.type;
-        monState.basePrice = Number(chosen.base_price);
+        monState.basePrice = Number(chosen.base_price) || 0;
         calculateMonthly();
     }
 }
 
 function selectNewPlan(type, price) {
     monState.txType = 'new';
+    selectedBasePlanGroup = type;
 
     let checkoutBox = document.getElementById('bookingCheckoutSection');
     if (checkoutBox) document.getElementById('view-monthly').appendChild(checkoutBox);
@@ -1504,13 +1513,16 @@ function selectNewPlan(type, price) {
     const variants = groupedPlanVariants[type];
 
     if (variants && (variants.shared || variants.exclusive)) {
+        const defaultPolicy = variants.shared ? 'shared' : 'exclusive';
+        monState.planType = variants[defaultPolicy].type;
+        monState.basePrice = Number(variants[defaultPolicy].base_price) || Number(price) || 0;
         if (policyBox) policyBox.style.display = 'block';
-        setPlanPolicy('shared');
+        setPlanPolicy(defaultPolicy);
     } else {
         if (policyBox) policyBox.style.display = 'none';
         selectedAbsencePolicy = 'shared';
         monState.planType = type;
-        monState.basePrice = price;
+        monState.basePrice = Number(price) || 0;
         calculateMonthly();
     }
 
