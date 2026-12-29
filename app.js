@@ -336,11 +336,19 @@ async function submitRegistration() {
 
         await supabaseClient.auth.signOut();
 
-        document.getElementById('mainLoader').style.display = 'none';
-        goToAuthStep('view-pending', 'وضعیت پرونده', 'نیاز به تایید مدیریت');
-    } catch (e) { document.getElementById('mainLoader').style.display = 'none'; alert("خطا در ثبت‌نام."); }
-}
+        document.getElementById('regDoneName').innerText = userData.full_name;
+        document.getElementById('regDonePhone').innerText = phone;
+        document.getElementById('regDonePass').innerText = pass;
+        document.getElementById('regDoneSecQ').innerText = userData.security_question;
+        document.getElementById('regDoneSecA').innerText = userData.security_answer;
 
+        document.getElementById('mainLoader').style.display = 'none';
+        goToAuthStep('registerSuccessCard', 'ثبت‌نام تکمیل شد', 'از این صفحه اسکرین‌شات بگیرید');
+    } catch (e) {
+        document.getElementById('mainLoader').style.display = 'none';
+        alert("خطا در ثبت‌نام.");
+    }
+}
 async function submitLogin() {
     const phone = toEngDigits(document.getElementById('inpPhone').value.trim());
     const pass = document.getElementById('inpLoginPass').value.trim();
@@ -637,12 +645,14 @@ function renderGatewayActive(pansion) {
     document.getElementById('gwCardContainer').innerHTML = html;
 
     const pType = (pansion.service_type || pansion.plan_type || '').toLowerCase();
+    const isExclusive = (pansion.absence_policy || 'shared') === 'exclusive';
+
     const btnVip = document.getElementById('btnVipAbsence');
     const btnCip = document.getElementById('btnCipInvite');
     const btnStu = document.getElementById('btnStudentPlanDays');
 
-    if (btnVip) btnVip.style.display = (pType === 'vip') ? 'block' : 'none';
-    if (btnCip) btnCip.style.display = (pType === 'cip') ? 'block' : 'none';
+    if (btnVip) btnVip.style.display = (pType === 'vip' && isExclusive) ? 'block' : 'none';
+    if (btnCip) btnCip.style.display = (pType === 'cip' && isExclusive) ? 'block' : 'none';
     if (btnStu) btnStu.style.display = (pType === 'student_plan') ? 'block' : 'none';
 
     loadMyPrivateInvites();
