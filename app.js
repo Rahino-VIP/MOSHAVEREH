@@ -41,6 +41,8 @@ let monState = {
     promoCode: "", promoDiscount: 0, isFirstMonthly: true
 };
 
+let groupedPlanVariants = {};
+let selectedAbsencePolicy = 'shared';
 let monFinance = { totalBase: 0, discount: 0, finalPrice: 0, upfront: 0, installments: [] };
 let currentInstallmentId = null;
 let currentInstallmentAmount = 0;
