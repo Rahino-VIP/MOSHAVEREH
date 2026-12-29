@@ -1343,26 +1343,73 @@ function renderGatewayInactive(plans, userGrade) {
     document.getElementById('activeSubGateway').style.display = 'none';
     document.getElementById('noSubGateway').style.display = 'block';
     let container = document.getElementById('newPlansContainer');
-    container.innerHTML = ''; container.className = 'store-grid';
+    container.innerHTML = '';
+    container.className = 'store-grid';
+    groupedPlanVariants = {};
 
     let isPostKonkurOrUni = userGrade && (userGrade.includes('پشت') || userGrade.includes('فارغ') || userGrade.includes('دانشجو'));
+
+    // گروه‌بندی vip_shared/vip_exclusive زیر vip و cip_shared/cip_exclusive زیر cip
+    const groups = [];
+    const groupMap = {};
 
     plans.forEach(plan => {
         if (plan.type === 'student_plan' && isPostKonkurOrUni) return;
 
-        let capacity = parseInt(plan.capacity) || 0;
-        let isFull = capacity <= 0;
-        let capHtml = isFull
+        let baseKey = plan.type;
+        let policy = 'shared';
+        if (plan.type.startsWith('vip_')) {
+            baseKey = 'vip';
+            policy = plan.type.endsWith('exclusive') ? 'exclusive' : 'shared';
+        } else if (plan.type.startsWith('cip_')) {
+            baseKey = 'cip';
+            policy = plan.type.endsWith('exclusive') ? 'exclusive' : 'shared';
+        }
+
+        if (!groupedPlanVariants[baseKey]) groupedPlanVariants[baseKey] = {};
+        groupedPlanVariants[baseKey][policy] = plan;
+
+        if (!groupMap[baseKey]) {
+            groupMap[baseKey] = {
+                key: baseKey,
+                title: baseKey === 'vip' ? 'طرح VIP' : (baseKey === 'cip' ? 'طرح CIP' : plan.title),
+                description: plan.description || '',
+                features: plan.features || '',
+                variants: []
+            };
+            groups.push(groupMap[baseKey]);
+        }
+        groupMap[baseKey].variants.push(plan);
+    });
+
+    groups.forEach(grp => {
+        const sharedPlan = groupedPlanVariants[grp.key]?.shared;
+        const exclPlan = groupedPlanVariants[grp.key]?.exclusive;
+        const primaryPlan = sharedPlan || exclPlan || grp.variants[0];
+        if (!primaryPlan) return;
+
+        const totalCapacity = grp.variants.reduce((sum, p) => sum + (parseInt(p.capacity) || 0), 0);
+        const isFull = totalCapacity <= 0;
+        const capHtml = isFull
             ? `<div class="cap-status cap-full">تکمیل ظرفیت</div>`
-            : `<div class="cap-status cap-available">موجودی: ${capacity} نفر</div>`;
+            : `<div class="cap-status cap-available">موجودی: ${totalCapacity} نفر</div>`;
+
+        let priceHtml = `${Number(primaryPlan.base_price).toLocaleString()} <span style="font-size: 12px; color: var(--text-muted);">/ ماه</span>`;
+        if (sharedPlan && exclPlan) {
+            priceHtml = `
+                <div style="font-size:15px; font-weight:900; color:var(--primary);">اقتصادی: ${Number(sharedPlan.base_price).toLocaleString()}</div>
+                <div style="font-size:13px; font-weight:800; color:var(--accent); margin-top:4px;">انعطاف‌پذیر: ${Number(exclPlan.base_price).toLocaleString()}</div>
+                <div style="font-size:10.5px; color:var(--text-muted); margin-top:3px;">تومان / ماه (دو مدل قیمت)</div>
+            `;
+        }
 
         let featuresHtml = '';
-        if (plan.features) {
-            let listItems = plan.features.split('\n').map(l => {
+        if (grp.features) {
+            let listItems = grp.features.split('\n').map(l => {
                 let text = l.replace('✅', '').trim();
                 if (!text) return '';
                 return `<li style="display:flex; align-items:flex-start; gap:6px; margin-bottom:8px;">
-                            <span style="color:var(--success); flex-shrink:0;">✔️</span> 
+                            <span style="color:var(--success); flex-shrink:0;">✔️</span>
                             <span>${text}</span>
                         </li>`;
             }).join('');
@@ -1372,14 +1419,14 @@ function renderGatewayInactive(plans, userGrade) {
                             </details>`;
         }
 
-        let onclickAttr = isFull ? '' : `onclick="selectNewPlan('${plan.type}', ${plan.base_price})"`;
-        let cardClass = isFull ? 'store-card disabled' : 'store-card';
+        const onclickAttr = isFull ? '' : `onclick="selectNewPlan('${grp.key}', ${primaryPlan.base_price})"`;
+        const cardClass = isFull ? 'store-card disabled' : 'store-card';
 
         container.innerHTML += `
-            <div class="${cardClass}" id="card_${plan.type}" ${onclickAttr}>
-                <div style="font-size: 18px; font-weight: 900; color: var(--text-main); margin-bottom: 5px; text-align: center;">${plan.title}</div>
-                <div style="font-size: 11px; color: var(--text-muted); font-weight: bold; text-align: center;">${plan.description || ''}</div>
-                <div style="font-size: 20px; font-weight: 900; color: var(--primary); margin-top: 15px; text-align: center;">${Number(plan.base_price).toLocaleString()} <span style="font-size: 12px; color: var(--text-muted);">/ ماه</span></div>
+            <div class="${cardClass}" id="card_${grp.key}" ${onclickAttr}>
+                <div style="font-size: 18px; font-weight: 900; color: var(--text-main); margin-bottom: 5px; text-align: center;">${grp.title}</div>
+                <div style="font-size: 11px; color: var(--text-muted); font-weight: bold; text-align: center;">${grp.description}</div>
+                <div style="margin-top: 15px; text-align: center;">${priceHtml}</div>
                 ${capHtml} ${featuresHtml}
             </div>`;
     });
@@ -1426,17 +1473,26 @@ function selectNewPlan(type, price) {
     let dateBox = document.getElementById('monDateSelectionBox');
     if (dateBox) dateBox.style.display = 'block';
 
-    monState.planType = type;
-    monState.basePrice = price;
-
     document.querySelectorAll('.store-card').forEach(card => card.classList.remove('selected'));
     let selectedCard = document.getElementById('card_' + type);
     if (selectedCard) selectedCard.classList.add('selected');
 
-    if (checkoutBox) checkoutBox.style.display = 'block';
+    const policyBox = document.getElementById('planPolicyBox');
+    const variants = groupedPlanVariants[type];
 
+    if (variants && (variants.shared || variants.exclusive)) {
+        if (policyBox) policyBox.style.display = 'block';
+        setPlanPolicy('shared');
+    } else {
+        if (policyBox) policyBox.style.display = 'none';
+        selectedAbsencePolicy = 'shared';
+        monState.planType = type;
+        monState.basePrice = price;
+        calculateMonthly();
+    }
+
+    if (checkoutBox) checkoutBox.style.display = 'block';
     updateRules();
-    calculateMonthly();
     setTimeout(() => { if (checkoutBox) checkoutBox.scrollIntoView({ behavior: 'smooth' }); }, 100);
 }
 
