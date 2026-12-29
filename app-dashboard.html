@@ -75,72 +75,77 @@
                         </div>
 
                         <!-- 3: Register -->
-                        <div class="view-section" id="view-register">
-                            <div class="alert-banner alert-warning">شماره شما در سیستم ثبت نشده است. جهت تشکیل پرونده، اطلاعات زیر را تکمیل نمایید.</div>
-                            
-                            <div class="form-group"><input type="text" id="regName" class="form-input" placeholder="نام و نام خانوادگی کامل"></div>
-                            
-                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 22px;">
-                                <select id="regGrade" class="form-input" style="padding: 12px; font-size: 13px;">
-                                    <option value="" disabled selected>پایه تحصیلی</option>
-                                    <option value="متوسطه اول">متوسطه اول</option>
-                                    <option value="دهم">دهم</option>
-                                    <option value="یازدهم">یازدهم</option>
-                                    <option value="دوازدهم">دوازدهم</option>
-                                    <option value="پشت کنکوری">پشت کنکوری</option>
-                                    <option value="دانشجو">دانشجو</option>
-                                </select>
-                                <input type="text" id="regMajor" class="form-input" placeholder="رشته تحصیلی" style="padding: 12px; font-size: 13px;">
-                            </div>
-                            
-                            <div class="form-group"><input type="text" id="regSchool" class="form-input" placeholder="نام مدرسه / آموزشگاه"></div>
-                            
-                            <div class="form-group">
-                                <select id="regSecQ" class="form-input" style="font-size: 13px;">
-                                    <option value="" disabled selected>سوال امنیتی جهت بازیابی رمز عبور</option>
-                                    <option value="نام بهترین دوست دوران کودکی شما چیست؟">نام بهترین دوست دوران کودکی شما چیست؟</option>
-                                    <option value="نام اولین مدرسه‌ای که رفتید چه بود؟">نام اولین مدرسه‌ای که رفتید چه بود؟</option>
-                                    <option value="رنگ مورد علاقه شما در کودکی چه بود؟">رنگ مورد علاقه شما در کودکی چه بود؟</option>
-                                </select>
-                            </div>
-                            <div class="form-group"><input type="text" id="regSecA" class="form-input" placeholder="پاسخ سوال امنیتی (جهت یادآوری)"></div>
+<div class="view-section" id="view-register">
+    <div class="alert-banner alert-warning">شماره شما در سیستم ثبت نشده است. جهت تشکیل پرونده، اطلاعات زیر را تکمیل نمایید.</div>
 
-                            <div class="form-group"><input type="password" id="regPass" class="form-input" placeholder="تعیین رمز عبور (حداقل ۶ کاراکتر)"></div>
-                            
-                            <div class="form-group" style="margin-top: 25px; border-top: 1px dashed var(--glass-border); padding-top: 20px;">
-                                <input type="text" id="regReferral" class="form-input" placeholder="کد معرف دوستان (اختیاری)" style="text-transform: uppercase; border-color: rgba(230, 115, 129, 0.4); text-align: center; letter-spacing: 2px;">
-                                <div class="promo-hint" style="text-align: right; line-height: 1.8;">
-                                    با ثبت کد معرف، در اولین رزرو روزانه خود <span>۲۰ هزار تومان</span> و در اولین رزرو ماهانه <span>۱۰۰ هزار تومان</span> تخفیف می‌گیرید!
-                                </div>
-                            </div>
-                            
-                            <button class="btn-submit" onclick="submitRegistration()">ثبت‌نام و تشکیل پرونده</button>
-                            <button class="btn-action" style="width:100%; margin-top:10px; background: transparent;" onclick="goToAuthStep('view-phone', 'پرتال جامع راهینو', 'جهت ورود یا ثبت‌نام، شماره موبایل خود را وارد نمایید')">انصراف و بازگشت</button>
-                        </div>
+    <div class="form-group"><input type="text" id="regName" class="form-input" placeholder="نام و نام خانوادگی کامل"></div>
 
-                        <div id="view-set-password" class="view-section">
-                            <div style="font-size: 12px; color: var(--warning); margin-bottom: 20px; text-align: justify; line-height: 1.8;">
-                                حساب کاربری شما در سیستم یافت شد اما رمز عبوری برای آن ثبت نشده است. لطفاً برای ارتقای امنیت و اتصال به سیستم یکپارچه، رمز عبور جدید و سوال امنیتی خود را تعریف کنید.
-                            </div>
-                            <div class="form-group">
-                                <label style="font-size:11px; color:var(--text-muted); margin-bottom:8px; display:block;">رمز عبور جدید</label>
-                                <input type="password" id="setNewPass" class="form-input" style="letter-spacing: 2px;" placeholder="حداقل ۶ کاراکتر">
-                            </div>
-                            <div class="form-group">
-                                <label style="font-size:11px; color:var(--text-muted); margin-bottom:8px; display:block;">سوال امنیتی (برای بازیابی رمز)</label>
-                                <select id="setSecQ" class="form-input">
-                                    <option value="" disabled selected>یک سوال انتخاب کنید...</option>
-                                    <option value="نام بهترین دوست دوران کودکی شما چیست؟">نام بهترین دوست دوران کودکی شما چیست؟</option>
-                                    <option value="رنگ یا غذای مورد علاقه شما در کودکی؟">رنگ یا غذای مورد علاقه شما در کودکی؟</option>
-                                    <option value="نام معلم کلاس اول ابتدایی شما چه بود؟">نام معلم کلاس اول ابتدایی شما چه بود؟</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label style="font-size:11px; color:var(--text-muted); margin-bottom:8px; display:block;">پاسخ سوال امنیتی</label>
-                                <input type="text" id="setSecA" class="form-input" placeholder="پاسخ شما...">
-                            </div>
-                            <button class="btn-submit" onclick="submitSetPassword()">ثبت رمز و ورود به سامانه</button>
-                        </div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 22px;">
+        <select id="regGrade" class="form-input" style="padding: 12px; font-size: 13px;">
+            <option value="" disabled selected>پایه تحصیلی</option>
+            <option value="متوسطه اول">متوسطه اول</option>
+            <option value="دهم">دهم</option>
+            <option value="یازدهم">یازدهم</option>
+            <option value="دوازدهم">دوازدهم</option>
+            <option value="پشت کنکوری">پشت کنکوری</option>
+            <option value="دانشجو">دانشجو</option>
+        </select>
+        <input type="text" id="regMajor" class="form-input" placeholder="رشته تحصیلی" style="padding: 12px; font-size: 13px;">
+    </div>
+
+    <div class="form-group"><input type="text" id="regSchool" class="form-input" placeholder="نام مدرسه / آموزشگاه"></div>
+
+    <div class="form-group">
+        <select id="regSecQ" class="form-input" style="font-size: 13px;">
+            <option value="" disabled selected>سوال امنیتی جهت بازیابی رمز عبور</option>
+            <option value="نام بهترین دوست دوران کودکی شما چیست؟">نام بهترین دوست دوران کودکی شما چیست؟</option>
+            <option value="نام اولین مدرسه‌ای که رفتید چه بود؟">نام اولین مدرسه‌ای که رفتید چه بود؟</option>
+            <option value="رنگ مورد علاقه شما در کودکی چه بود؟">رنگ مورد علاقه شما در کودکی چه بود؟</option>
+        </select>
+    </div>
+    <div class="form-group"><input type="text" id="regSecA" class="form-input" placeholder="پاسخ سوال امنیتی (جهت یادآوری)"></div>
+
+    <div class="form-group"><input type="password" id="regPass" class="form-input" placeholder="تعیین رمز عبور (حداقل ۶ کاراکتر)"></div>
+
+    <div class="form-group" style="margin-top: 25px; border-top: 1px dashed var(--glass-border); padding-top: 20px;">
+        <input type="text" id="regReferral" class="form-input" placeholder="کد معرف دوستان (اختیاری)" style="text-transform: uppercase; border-color: rgba(230, 115, 129, 0.4); text-align: center; letter-spacing: 2px;">
+        <div class="promo-hint" style="text-align: right; line-height: 1.8;">
+            با ثبت کد معرف، در اولین رزرو روزانه خود <span>۲۰ هزار تومان</span> و در اولین رزرو ماهانه <span>۱۰۰ هزار تومان</span> تخفیف می‌گیرید!
+        </div>
+    </div>
+
+    <button class="btn-submit" onclick="submitRegistration()">ثبت‌نام و تشکیل پرونده</button>
+    <button class="btn-action" style="width:100%; margin-top:10px; background: transparent;" onclick="goToAuthStep('view-phone', 'پرتال جامع راهینو', 'جهت ورود یا ثبت‌نام، شماره موبایل خود را وارد نمایید')">انصراف و بازگشت</button>
+</div>
+
+<!-- کارت تایید ثبت‌نام و اسکرین‌شات -->
+<div class="view-section" id="registerSuccessCard">
+    <div class="glass-panel" style="padding:22px 18px; border-radius:24px; text-align:right; direction:rtl; border:1px dashed var(--primary);">
+        <h3 style="text-align:center; color:var(--success); font-weight:900; margin-bottom:10px;">ثبت‌نام شما انجام شد</h3>
+        <p style="font-size:12px; color:var(--text-muted); line-height:1.8; text-align:center; margin-bottom:14px;">
+            لطفاً از این صفحه <strong>اسکرین‌شات</strong> بگیرید تا اطلاعات ورودتان همیشه همراهتان باشد.
+        </p>
+
+        <div style="background:var(--glass-highlight); border:1px solid var(--glass-border); border-radius:16px; padding:12px 14px; font-size:12.5px; line-height:2; margin-bottom:14px;">
+            <div><strong>نام:</strong> <span id="regDoneName"></span></div>
+            <div><strong>شماره موبایل:</strong> <span id="regDonePhone" style="direction:ltr; display:inline-block;"></span></div>
+            <div><strong>رمز عبور:</strong> <span id="regDonePass" style="direction:ltr; display:inline-block;"></span></div>
+            <div><strong>سوال امنیتی:</strong> <span id="regDoneSecQ"></span></div>
+            <div><strong>پاسخ امنیتی:</strong> <span id="regDoneSecA"></span></div>
+        </div>
+
+        <div style="font-size:11.5px; color:var(--text-muted); line-height:1.8; margin-bottom:14px;">
+            حساب شما به‌زودی توسط مدیریت تأیید می‌شود. اگر می‌خواهید زودتر تأیید شوید به پشتیبانی پیام دهید؛ در غیر این صورت پس از تأیید می‌توانید با همین شماره و رمز وارد شوید.
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+            <a href="https://ble.ir/rahino_support" target="_blank" rel="noopener" class="btn-action primary" style="flex:1; text-decoration:none; text-align:center;">پیام به پشتیبانی</a>
+            <a href="https://ble.ir/join/CghLcw3J4k" target="_blank" rel="noopener" class="btn-action" style="flex:1; text-decoration:none; text-align:center;">کانال بله راهینو</a>
+        </div>
+
+        <button class="btn-action" style="width:100%; background:transparent;" onclick="location.reload()">بازگشت به صفحه ورود</button>
+    </div>
+</div>
 
                         <!-- 4: Recovery -->
                         <div class="view-section" id="view-recovery">
