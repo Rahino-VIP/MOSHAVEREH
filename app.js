@@ -1349,25 +1349,24 @@ function renderGatewayInactive(plans, userGrade) {
 
     let isPostKonkurOrUni = userGrade && (userGrade.includes('پشت') || userGrade.includes('فارغ') || userGrade.includes('دانشجو'));
 
-    // گروه‌بندی vip_shared/vip_exclusive زیر vip و cip_shared/cip_exclusive زیر cip
     const groups = [];
     const groupMap = {};
 
     plans.forEach(plan => {
         if (plan.type === 'student_plan' && isPostKonkurOrUni) return;
+        if (plan.type === 'cip_shared' || plan.type === 'cip_exclusive') return;
 
         let baseKey = plan.type;
         let policy = 'shared';
         if (plan.type.startsWith('vip_')) {
             baseKey = 'vip';
             policy = plan.type.endsWith('exclusive') ? 'exclusive' : 'shared';
-        } else if (plan.type.startsWith('cip_')) {
-            baseKey = 'cip';
-            policy = plan.type.endsWith('exclusive') ? 'exclusive' : 'shared';
         }
 
         if (!groupedPlanVariants[baseKey]) groupedPlanVariants[baseKey] = {};
-        groupedPlanVariants[baseKey][policy] = plan;
+        if (baseKey === 'vip') {
+            groupedPlanVariants[baseKey][policy] = plan;
+        }
 
         if (!groupMap[baseKey]) {
             groupMap[baseKey] = {
@@ -1392,14 +1391,16 @@ function renderGatewayInactive(plans, userGrade) {
         const isFull = totalCapacity <= 0;
         const capHtml = isFull
             ? `<div class="cap-status cap-full">تکمیل ظرفیت</div>`
-            : `<div class="cap-status cap-available">موجودی: ${totalCapacity} نفر</div>`;
+            : `<div class="cap-status cap-available">موجودی کل: ${totalCapacity} نفر</div>`;
 
         let priceHtml = `${Number(primaryPlan.base_price).toLocaleString()} <span style="font-size: 12px; color: var(--text-muted);">/ ماه</span>`;
-        if (sharedPlan && exclPlan) {
+        if (grp.key === 'vip' && sharedPlan && exclPlan) {
+            const sCap = parseInt(sharedPlan.capacity) || 0;
+            const eCap = parseInt(exclPlan.capacity) || 0;
             priceHtml = `
-                <div style="font-size:15px; font-weight:900; color:var(--primary);">اقتصادی: ${Number(sharedPlan.base_price).toLocaleString()}</div>
-                <div style="font-size:13px; font-weight:800; color:var(--accent); margin-top:4px;">انعطاف‌پذیر: ${Number(exclPlan.base_price).toLocaleString()}</div>
-                <div style="font-size:10.5px; color:var(--text-muted); margin-top:3px;">تومان / ماه (دو مدل قیمت)</div>
+                <div style="font-size:14px; font-weight:900; color:var(--primary);">اقتصادی: ${Number(sharedPlan.base_price).toLocaleString()} (${sCap > 0 ? sCap + ' جا' : 'تکمیل'})</div>
+                <div style="font-size:13px; font-weight:800; color:var(--accent); margin-top:4px;">انعطاف‌پذیر: ${Number(exclPlan.base_price).toLocaleString()} (${eCap > 0 ? eCap + ' جا' : 'تکمیل'})</div>
+                <div style="font-size:10.5px; color:var(--text-muted); margin-top:3px;">تومان / ماه</div>
             `;
         }
 
@@ -1467,32 +1468,64 @@ function openRenewal() {
 let selectedBasePlanGroup = '';
 
 function setPlanPolicy(policy) {
-    selectedAbsencePolicy = policy;
     const baseGroup = selectedBasePlanGroup || (monState.planType || '').replace(/_(shared|exclusive)$/, '');
     const variants = groupedPlanVariants[baseGroup] || {};
-    const chosen = variants[policy] || variants.shared || variants.exclusive;
+    const sharedPlan = variants.shared;
+    const exclPlan = variants.exclusive;
 
-    document.getElementById('segPolicyShared')?.classList.toggle('active', policy === 'shared');
-    document.getElementById('segPolicyExclusive')?.classList.toggle('active', policy === 'exclusive');
+    const btnShared = document.getElementById('segPolicyShared');
+    const btnExcl = document.getElementById('segPolicyExclusive');
+    const sharedCap = sharedPlan ? (parseInt(sharedPlan.capacity) || 0) : 0;
+    const exclCap = exclPlan ? (parseInt(exclPlan.capacity) || 0) : 0;
 
-    const descEl = document.getElementById('planPolicyDesc');
-    if (descEl) {
-        if (baseGroup === 'cip') {
-            descEl.innerHTML = policy === 'exclusive'
-                ? 'در <strong>مدل انعطاف‌پذیر CIP</strong>، در پنل می‌توانید مهمان بیرونی یا عضو VIP را معرفی کنید و در صورت پرداخت، ۵۰٪ سهم به کیف پول شما واریز می‌شود.'
-                : 'در <strong>مدل اقتصادی CIP</strong>، پانسیون روزانه عمومی نمی‌گیرد؛ در صورت عدم حضور، تنها در صورتی که خودتان فرد جایگزین معرفی کنید امکان استفاده وجود دارد (بدون دکمه و سهم ۵۰٪ در سایت).';
+    if (btnShared) {
+        btnShared.disabled = sharedCap <= 0;
+        btnShared.style.opacity = sharedCap <= 0 ? '0.45' : '1';
+        btnShared.style.cursor = sharedCap <= 0 ? 'not-allowed' : 'pointer';
+    }
+    if (btnExcl) {
+        btnExcl.disabled = exclCap <= 0;
+        btnExcl.style.opacity = exclCap <= 0 ? '0.45' : '1';
+        btnExcl.style.cursor = exclCap <= 0 ? 'not-allowed' : 'pointer';
+    }
+
+    const chosen = variants[policy];
+    const chosenCap = chosen ? (parseInt(chosen.capacity) || 0) : 0;
+
+    if (!chosen || chosenCap <= 0) {
+        const fallbackPolicy = (policy === 'shared' && exclCap > 0) ? 'exclusive' : ((policy === 'exclusive' && sharedCap > 0) ? 'shared' : null);
+        if (fallbackPolicy) {
+            showToast('ظرفیت این مدل تکمیل است؛ مدل دارای ظرفیت انتخاب شد.', 'warning');
+            policy = fallbackPolicy;
         } else {
-            descEl.innerHTML = policy === 'exclusive'
-                ? 'در <strong>مدل انعطاف‌پذیر VIP</strong> (گران‌تر)، در پنل می‌توانید روزهای عدم حضور را ثبت کنید و در صورت رزرو و حضور جایگزین، ۵۰٪ سهم روزانه به کیف پول شما واریز می‌شود.'
-                : 'در <strong>مدل اقتصادی VIP</strong> (ارزان‌تر)، هزینه کمتر است؛ در سایت گزینه اعلام عدم حضور ندارد و در صورت غیبت، پانسیون می‌تواند روزانه بگیرد (بدون سهم ۵۰٪).';
+            selectedAbsencePolicy = policy;
+            monState.selectedVariantCapacity = 0;
+            btnShared?.classList.toggle('active', policy === 'shared');
+            btnExcl?.classList.toggle('active', policy === 'exclusive');
+            const descEl = document.getElementById('planPolicyDesc');
+            if (descEl) descEl.innerHTML = '<span style="color:var(--danger); font-weight:900;">ظرفیت هر دو مدل اقتصادی و انعطاف‌پذیر تکمیل است.</span>';
+            validateMonSubmit();
+            return;
         }
     }
 
-    if (chosen) {
-        monState.planType = chosen.type;
-        monState.basePrice = Number(chosen.base_price) || 0;
-        calculateMonthly();
+    const activePlan = variants[policy];
+    selectedAbsencePolicy = policy;
+    monState.planType = activePlan.type;
+    monState.basePrice = Number(activePlan.base_price) || 0;
+    monState.selectedVariantCapacity = parseInt(activePlan.capacity) || 0;
+
+    btnShared?.classList.toggle('active', policy === 'shared');
+    btnExcl?.classList.toggle('active', policy === 'exclusive');
+
+    const descEl = document.getElementById('planPolicyDesc');
+    if (descEl) {
+        descEl.innerHTML = policy === 'exclusive'
+            ? `در <strong>مدل انعطاف‌پذیر VIP</strong> (موجودی: ${monState.selectedVariantCapacity} نفر)، در پنل می‌توانید روزهای عدم حضور را ثبت کنید و ۵۰٪ سهم روزانه به کیف پول شما واریز می‌شود.`
+            : `در <strong>مدل اقتصادی VIP</strong> (موجودی: ${monState.selectedVariantCapacity} نفر)، هزینه کمتر است؛ در سایت گزینه اعلام عدم حضور ندارد و در صورت غیبت، پانسیون می‌تواند روزانه بگیرد (بدون سهم ۵۰٪).`;
     }
+
+    calculateMonthly();
 }
 
 function selectNewPlan(type, price) {
@@ -1512,17 +1545,19 @@ function selectNewPlan(type, price) {
     const policyBox = document.getElementById('planPolicyBox');
     const variants = groupedPlanVariants[type];
 
-    if (variants && (variants.shared || variants.exclusive)) {
-        const defaultPolicy = variants.shared ? 'shared' : 'exclusive';
-        monState.planType = variants[defaultPolicy].type;
-        monState.basePrice = Number(variants[defaultPolicy].base_price) || Number(price) || 0;
+    if (type === 'vip' && variants && (variants.shared || variants.exclusive)) {
         if (policyBox) policyBox.style.display = 'block';
-        setPlanPolicy(defaultPolicy);
+        const sharedCap = variants.shared ? (parseInt(variants.shared.capacity) || 0) : 0;
+        const exclCap = variants.exclusive ? (parseInt(variants.exclusive.capacity) || 0) : 0;
+        const initialPolicy = sharedCap > 0 ? 'shared' : (exclCap > 0 ? 'exclusive' : 'shared');
+        setPlanPolicy(initialPolicy);
     } else {
         if (policyBox) policyBox.style.display = 'none';
-        selectedAbsencePolicy = 'shared';
+        selectedAbsencePolicy = 'exclusive';
+        const planObj = (availablePansionPlans || []).find(p => p.type === type);
         monState.planType = type;
-        monState.basePrice = Number(price) || 0;
+        monState.basePrice = planObj ? Number(planObj.base_price) : (Number(price) || 0);
+        monState.selectedVariantCapacity = planObj ? (parseInt(planObj.capacity) || 0) : 1;
         calculateMonthly();
     }
 
@@ -1776,9 +1811,10 @@ function handleMonFileSelect(event) {
 }
 
 function validateMonSubmit() {
+    let hasCapacity = (monState.selectedVariantCapacity === undefined) || (Number(monState.selectedVariantCapacity) > 0);
     let hasReceipt = (monFinalPayNow === 0) || (monState.receiptBase64 !== "");
     let rulesChecked = document.getElementById('monRulesCheckbox') ? document.getElementById('monRulesCheckbox').checked : true;
-    document.getElementById('btnSubmitMonthly').disabled = !(hasReceipt && rulesChecked);
+    document.getElementById('btnSubmitMonthly').disabled = !(hasCapacity && hasReceipt && rulesChecked);
 }
 
 async function submitMonthly() {
