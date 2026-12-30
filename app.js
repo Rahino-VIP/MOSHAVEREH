@@ -1338,29 +1338,38 @@ function toggleStudentPlanDate(dateStr, dayOffset) {
     renderStudentPlanGrid();
 }
 
+let isSavingStudentPlan = false;
 async function saveStudentPlanDays() {
+    if (isSavingStudentPlan) return;
+    isSavingStudentPlan = true;
     document.getElementById('mainLoader').style.display = 'flex';
     try {
-        await supabaseClient.from('pan_student_plan_days')
+        const uniqueDates = [...new Set(studentPlannedDates)].slice(0, 15);
+        await supabaseClient
+            .from('pan_student_plan_days')
             .delete()
             .eq('phone_number', currentUser.phone_number)
             .neq('status', 'locked_missed');
 
-        if (studentPlannedDates.length > 0) {
-            const inserts = studentPlannedDates.map(dt => ({
+        if (uniqueDates.length > 0) {
+            const inserts = uniqueDates.map(dt => ({
                 phone_number: currentUser.phone_number,
                 target_date: dt,
                 status: 'planned',
                 is_locked: false
             }));
-            await supabaseClient.from('pan_student_plan_days').insert(inserts);
+            const { error } = await supabaseClient
+                .from('pan_student_plan_days')
+                .upsert(inserts, { onConflict: 'phone_number,target_date' });
+            if (error) throw error;
         }
-        document.getElementById('mainLoader').style.display = 'none';
         showToast('برنامه حضور شما ذخیره شد.', 'success');
         await loadStudentPlanDays();
     } catch (e) {
-        document.getElementById('mainLoader').style.display = 'none';
         showToast('خطا در ذخیره برنامه.', 'error');
+    } finally {
+        isSavingStudentPlan = false;
+        document.getElementById('mainLoader').style.display = 'none';
     }
 }
 
