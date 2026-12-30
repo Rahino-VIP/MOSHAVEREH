@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>پرتال جامع راهینو</title>
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+    <div class="loader-overlay" id="mainLoader">
+        <div class="app-toast" id="appToast" role="status" aria-live="polite">
+            <span id="appToastMsg"></span>
+        </div>
+        <div class="spinner"></div>
+        <div style="font-size: 14px; font-weight: 900; color: var(--primary);" id="loaderTxt">در حال دریافت اطلاعات...</div>
+    </div>
+
+    <div class="app-container">
+        
+        <header class="app-header" style="display: none;">
+            <div class="user-greeting">
+                <div class="avatar">
+                    <svg width="24" height="24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                </div>
+                <div class="greeting-text">
+                    <h2 id="uiUserFullName">...</h2>
+                    <p id="uiUserGradeMajor">...</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn glass-panel" onclick="toggleTheme()" title="تغییر تم">
+                    <svg width="20" height="20"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                </button>
+                <button class="icon-btn glass-panel" onclick="logout()" title="خروج از حساب" style="border-color: rgba(239, 68, 68, 0.3); color: var(--danger);">
+                    <svg width="20" height="20"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                </button>
+            </div>
+        </header>
+
+        <main class="app-content" id="mainContentArea">
+
+            <!-- ===============================
+                 🔐 احراز هویت (Auth)
+            ================================ -->
+            <div id="view-auth-wrap" style="display: none;">
+                <div class="auth-container">
+                    <div class="auth-card">
+                        <div class="auth-header-title">
+                            <h1 id="authHeaderTitle">پرتال جامع پانسیون راهینو</h1>
+                            <p id="authHeaderSub">جهت ورود یا ثبت‌نام، شماره موبایل خود را وارد نمایید</p>
+                        </div>
+
+                        <!-- 1: Phone -->
+                        <div class="view-section active" id="view-phone">
+                            <div class="form-group">
+                                <input type="tel" id="inpPhone" class="form-input" placeholder="شماره موبایل (مثال: 09123456789)" maxlength="11" style="text-align: center; font-size: 16px; letter-spacing: 2px; direction: ltr;">
+                            </div>
+                            <button class="btn-submit" onclick="checkUserPhone()">تایید و ادامه</button>
+                        </div>
+
+                        <!-- 2: Login -->
+                        <div class="view-section" id="view-login">
+                            <div class="alert-banner alert-success">حساب کاربری یافت شد. لطفاً رمز عبور خود را وارد کنید.</div>
+                            <div class="form-group">
+                                <input type="password" id="inpLoginPass" class="form-input" placeholder="رمز عبور (حداقل ۶ کاراکتر)" style="text-align: center; font-size: 18px; letter-spacing: 3px; direction: ltr;">
+                            </div>
+                            <button class="btn-submit" onclick="submitLogin()">ورود به پرتال اختصاصی</button>
+                            <div style="display: flex; gap: 10px; margin-top: 15px;">
+                                <button class="btn-action" style="flex: 1; font-size: 12px; background: transparent;" onclick="goToAuthStep('view-recovery', 'بازیابی رمز عبور', 'پاسخ سوال امنیتی خود را وارد کنید')">فراموشی رمز</button>
+                                <button class="btn-action" style="flex: 1; font-size: 12px; background: transparent;" onclick="goToAuthStep('view-phone', 'پرتال جامع راهینو', 'جهت ورود یا ثبت‌نام، شماره موبایل خود را وارد نمایید')">تغییر شماره</button>
+                            </div>
+                        </div>
+
+                        <!-- 3: Register -->
+                        <div class="view-section" id="view-register">
+                            <div class="alert-banner alert-warning">شماره شما در سیستم ثبت نشده است. جهت تشکیل پرونده، اطلاعات زیر را تکمیل نمایید.</div>
+
+                            <div class="form-group"><input type="text" id="regName" class="form-input" placeholder="نام و نام خانوادگی کامل"></div>
+
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 22px;">
+                                <select id="regGrade" class="form-input" style="padding: 12px; font-size: 13px;">
+                                    <option value="" disabled selected>پایه تحصیلی</option>
+                                    <option value="متوسطه اول">متوسطه اول</option>
+                                    <option value="دهم">دهم</option>
+                                    <option value="یازدهم">یازدهم</option>
+                                    <option value="دوازدهم">دوازدهم</option>
+                                    <option value="پشت کنکوری">پشت کنکوری</option>
+                                    <option value="دانشجو">دانشجو</option>
+                                </select>
+                                <input type="text" id="regMajor" class="form-input" placeholder="رشته تحصیلی" style="padding: 12px; font-size: 13px;">
+                            </div>
+
+                            <div class="form-group"><input type="text" id="regSchool" class="form-input" placeholder="نام مدرسه / آموزشگاه"></div>
+
+                            <div class="form-group">
+                                <select id="regSecQ" class="form-input" style="font-size: 13px;">
+                                    <option value="" disabled selected>سوال امنیتی جهت بازیابی رمز عبور</option>
+                                    <option value="نام بهترین دوست دوران کودکی شما چیست؟">نام بهترین دوست دوران کودکی شما چیست؟</option>
+                                    <option value="نام اولین مدرسه‌ای که رفتید چه بود؟">نام اولین مدرسه‌ای که رفتید چه بود؟</option>
+                                    <option value="رنگ مورد علاقه شما در کودکی چه بود؟">رنگ مورد علاقه شما در کودکی چه بود؟</option>
+                                </select>
+                            </div>
+                            <div class="form-group"><input type="text" id="regSecA" class="form-input" placeholder="پاسخ سوال امنیتی (جهت یادآوری)"></div>
+
+                            <div class="form-group"><input type="password" id="regPass" class="form-input" placeholder="تعیین رمز عبور (حداقل ۶ کاراکتر)"></div>
+
+                            <div class="form-group" style="margin-top: 25px; border-top: 1px dashed var(--glass-border); padding-top: 20px;">
+                                <input type="text" id="regReferral" class="form-input" placeholder="کد معرف دوستان (اختیاری)" style="text-transform: uppercase; border-color: rgba(230, 115, 129, 0.4); text-align: center; letter-spacing: 2px;">
+                                <div class="promo-hint" style="text-align: right; line-height: 1.8;">
+                                    با ثبت کد معرف، در اولین رزرو روزانه خود <span>۲۰ هزار تومان</span> و در اولین رزرو ماهانه <span>۱۰۰ هزار تومان</span> تخفیف می‌گیرید!
+                                </div>
+                            </div>
+
+                            <button class="btn-submit" onclick="submitRegistration()">ثبت‌نام و تشکیل پرونده</button>
+                            <button class="btn-action" style="width:100%; margin-top:10px; background: transparent;" onclick="goToAuthStep('view-phone', 'پرتال جامع راهینو', 'جهت ورود یا ثبت‌نام، شماره موبایل خود را وارد نمایید')">انصراف و بازگشت</button>
+                        </div>
+
+                        <!-- کارت تایید ثبت‌نام و اسکرین‌شات -->
+                        <div class="view-section" id="registerSuccessCard">
+                            <div class="glass-panel" style="padding:22px 18px; border-radius:24px; text-align:right; direction:rtl; border:1px dashed var(--primary);">
+                                <h3 style="text-align:center; color:var(--success); font-weight:900; margin-bottom:10px;">ثبت‌نام شما انجام شد</h3>
+                                <p style="font-size:12px; color:var(--text-muted); line-height:1.8; text-align:center; margin-bottom:14px;">
+                                    لطفاً از این صفحه <strong>اسکرین‌شات</strong> بگیرید تا اطلاعات ورودتان همیشه همراهتان باشد.
+                                </p>
+
+                                <div style="background:var(--glass-highlight); border:1px solid var(--glass-border); border-radius:16px; padding:12px 14px; font-size:12.5px; line-height:2; margin-bottom:14px;">
+                                    <div><strong>نام:</strong> <span id="regDoneName"></span></div>
+                                    <div><strong>شماره موبایل:</strong> <span id="regDonePhone" style="direction:ltr; display:inline-block;"></span></div>
+                                    <div><strong>رمز عبور:</strong> <span id="regDonePass" style="direction:ltr; display:inline-block;"></span></div>
+                                    <div><strong>سوال امنیتی:</strong> <span id="regDoneSecQ"></span></div>
+                                    <div><strong>پاسخ امنیتی:</strong> <span id="regDoneSecA"></span></div>
+                                </div>
+
+                                <div style="font-size:11.5px; color:var(--text-muted); line-height:1.8; margin-bottom:14px;">
+                                    حساب شما به‌زودی توسط مدیریت تأیید می‌شود. اگر می‌خواهید زودتر تأیید شوید به پشتیبانی پیام دهید؛ در غیر این صورت پس از تأیید می‌توانید با همین شماره و رمز وارد شوید.
+                                </div>
+
+                                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                                    <a href="https://ble.ir/rahino_poshtibani" target="_blank" rel="noopener" class="btn-action primary" style="flex:1 1 45%; text-decoration:none; text-align:center;">پشتیبانی بله</a>
+                                    <a href="https://ble.ir/rahino_studycenter" target="_blank" rel="noopener" class="btn-action" style="flex:1 1 45%; text-decoration:none; text-align:center;">کانال بله راهینو</a>
+                                    <a href="https://t.me/rahino_poshtibani" target="_blank" rel="noopener" class="btn-action primary" style="flex:1 1 45%; text-decoration:none; text-align:center; background:#2AABEE;">پشتیبانی تلگرام</a>
+                                    <a href="https://t.me/rahino_studycenter" target="_blank" rel="noopener" class="btn-action" style="flex:1 1 45%; text-decoration:none; text-align:center; border-color:#2AABEE; color:#2AABEE;">کانال تلگرام راهینو</a>
+                                </div>
+
+                                <button class="btn-action" style="width:100%; background:transparent;" onclick="location.reload()">بازگشت به صفحه ورود</button>
+                            </div>
+                        </div>
+
+                        <div id="view-set-password" class="view-section">
+                            <div style="font-size: 12px; color: var(--warning); margin-bottom: 20px; text-align: justify; line-height: 1.8;">
+                                حساب کاربری شما در سیستم یافت شد اما رمز عبوری برای آن ثبت نشده است. لطفاً برای ارتقای امنیت و اتصال به سیستم یکپارچه، رمز عبور جدید و سوال امنیتی خود را تعریف کنید.
+                            </div>
+                            <div class="form-group">
+                                <label style="font-size:11px; color:var(--text-muted); margin-bottom:8px; display:block;">رمز عبور جدید</label>
+                                <input type="password" id="setNewPass" class="form-input" style="letter-spacing: 2px;" placeholder="حداقل ۶ کاراکتر">
+                            </div>
+                            <div class="form-group">
+                                <label style="font-size:11px; color:var(--text-muted); margin-bottom:8px; display:block;">سوال امنیتی (برای بازیابی رمز)</label>
+                                <select id="setSecQ" class="form-input">
+                                    <option value="" disabled selected>یک سوال انتخاب کنید...</option>
+                                    <option value="نام بهترین دوست دوران کودکی شما چیست؟">نام بهترین دوست دوران کودکی شما چیست؟</option>
+                                    <option value="رنگ یا غذای مورد علاقه شما در کودکی؟">رنگ یا غذای مورد علاقه شما در کودکی؟</option>
+                                    <option value="نام معلم کلاس اول ابتدایی شما چه بود؟">نام معلم کلاس اول ابتدایی شما چه بود؟</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label style="font-size:11px; color:var(--text-muted); margin-bottom:8px; display:block;">پاسخ سوال امنیتی</label>
+                                <input type="text" id="setSecA" class="form-input" placeholder="پاسخ شما...">
+                            </div>
+                            <button class="btn-submit" onclick="submitSetPassword()">ثبت رمز و ورود به سامانه</button>
+                        </div>
+
+                        <!-- 4: Recovery -->
+                        <div class="view-section" id="view-recovery">
+                            <div class="alert-banner alert-warning">
+                                <div id="recoveryQuestionText">برای بازیابی رمز، لطفاً پاسخ سوال امنیتی خود را وارد کنید.</div>
+                            </div>
+                            <input type="hidden" id="recovPhoneStore">
+                            <div class="form-group"><input type="text" id="inpRecoveryAns" class="form-input" placeholder="پاسخ سوال امنیتی شما"></div>
+                            <div class="form-group"><input type="password" id="inpRecoveryNewPass" class="form-input" placeholder="رمز عبور جدید (حداقل ۶ کاراکتر)"></div>
+                            <button class="btn-submit" onclick="submitRecovery()">ذخیره رمز عبور جدید</button>
+                            <button class="btn-action" style="width:100%; margin-top:10px; background: transparent;" onclick="goToAuthStep('view-login', 'ورود به حساب کاربری', 'لطفاً رمز عبور خود را وارد کنید')">بازگشت به ورود</button>
+                        </div>
+
+                        <!-- 5: Status -->
+                        <div class="view-section" id="view-pending">
+                            <div class="alert-banner alert-warning">
+                                <svg width="40" height="40" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                                <div style="font-size: 16px; font-weight: 900;">در انتظار بررسی مدیریت</div>
+                                <div style="font-weight: normal;">پرونده شما ثبت شده است. لطفاً منتظر بمانید تا حساب شما توسط مدیریت تایید گردد.</div>
+                            </div>
+                            <button class="btn-action" style="width:100%; background: transparent;" onclick="goToAuthStep('view-phone', 'پرتال جامع راهینو', 'جهت ورود یا ثبت‌نام، شماره موبایل خود را وارد نمایید')">بازگشت</button>
+                        </div>
+
+                        <div class="view-section" id="view-blocked">
+                            <div class="alert-banner alert-danger">
+                                <svg width="40" height="40" viewBox="0 0 24 24"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"></polygon><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+                                <div style="font-size: 16px; font-weight: 900;">دسترسی مسدود است</div>
+                                <div style="font-weight: normal;">حساب کاربری شما مسدود گردیده است. جهت پیگیری با پشتیبانی تماس بگیرید.</div>
+                            </div>
+                            <button class="btn-action" style="width:100%; background: transparent;" onclick="goToAuthStep('view-phone', 'پرتال جامع راهینو', 'جهت ورود یا ثبت‌نام، شماره موبایل خود را وارد نمایید')">بازگشت</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===============================
+                 📊 داشبورد اصلی
+            ================================ -->
+            <div id="view-dashboard" class="view-section">
+                <div class="section-title">وضعیت قراردادهای من</div>
+                <div class="status-grid">
+                    
+                    <div class="status-card glass-panel full-width" id="cardDaily">
+                        <div class="status-header">
+                            <div class="srv-title">
+                                <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                                رزروهای روزانه
+                            </div>
+                            <div class="srv-badge inactive" id="badgeDaily">بدون رزرو</div>
+                        </div>
+                        
+                        <div id="dailyActiveData" style="display: none;">
+                            <div class="srv-details single-col">
+                                <div class="detail-item row-style">
+                                    <span class="detail-label">نزدیک‌ترین رزرو شما:</span>
+                                    <span class="detail-val highlight" id="uiNextDailyDate">--</span>
+                                </div>
+                            </div>
+                            <div class="card-actions">
+                                <button class="btn-action primary" onclick="switchView('view-daily', document.getElementById('navDaily'))">رزرو روز جدید</button>
+                                <button class="btn-action" onclick="openHistoryModal()">تاریخچه رزروها</button>
+                            </div>
+                        </div>
+                        
+                        <div id="dailyInactiveData">
+                            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px; line-height: 1.8; font-weight: bold;">هیچ رزرو فعالی برای روزهای آینده ندارید.</p>
+                            <div class="card-actions">
+                                <button class="btn-action primary" onclick="switchView('view-daily', document.getElementById('navDaily'))">تقویم رزرو روزانه</button>
+                                <button class="btn-action" onclick="openHistoryModal()">تاریخچه رزروها</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="status-card glass-panel full-width" id="cardPansion">
+                        <div class="status-header">
+                            <div class="srv-title">
+                                <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                                پانسیون ماهانه
+                            </div>
+                            <div class="srv-badge inactive" id="badgePansion">غیرفعال</div>
+                        </div>
+                        
+                        <div id="pansionActiveData" style="display: none;">
+                            <div class="srv-details" style="grid-template-columns: 1fr 1fr;">
+                                <div class="detail-item row-style">
+                                    <span class="detail-label">نوع میز:</span>
+                                    <span class="detail-val highlight" id="uiPanType">--</span>
+                                </div>
+                                <div class="detail-item row-style">
+                                    <span class="detail-label">روزهای باقیمانده:</span>
+                                    <span class="detail-val" id="uiPanRemainTxt" style="color: var(--warning);">--</span>
+                                </div>
+                            </div>
+                            
+                            <div style="background: rgba(0,0,0,0.1); padding: 12px; border-radius: 12px; margin-bottom: 20px;">
+                                <div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: bold; color: var(--text-muted); margin-bottom: 8px;">
+                                    <span>شروع: <span id="uiPanStart">--</span></span>
+                                    <span>انقضا: <span id="uiPanEnd">--</span></span>
+                                </div>
+                                <div style="height: 6px; background: rgba(255,255,255,0.2); border-radius: 4px; overflow: hidden; direction: rtl;">
+                                    <div id="uiPanProgressBar" style="height: 100%; background: var(--success); width: 0%; transition: 1s;"></div>
+                                </div>
+                            </div>
+
+                            <div class="card-actions">
+                                <button class="btn-action primary" onclick="switchView('view-monthly', document.getElementById('navMonthly'))">تمدید و مدیریت اشتراک</button>
+                            </div>
+                        </div>
+
+                        <div id="pansionInactiveData">
+                            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 20px; line-height: 1.8; font-weight: bold;">شما میز اختصاصی بلندمدت ندارید.</p>
+                            <div class="card-actions">
+                                <button class="btn-action primary" onclick="switchView('view-monthly', document.getElementById('navMonthly'))">رزرو میز ماهانه</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="status-card glass-panel full-width" id="cardConsult">
+                        <div class="status-header">
+                            <div class="srv-title">
+                                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
+                                مشاوره قطب‌نما
+                            </div>
+                            <div class="srv-badge inactive" id="badgeConsult">غیرفعال</div>
+                        </div>
+
+                        <div id="consultActiveData" style="display: none;">
+                            <div class="srv-details single-col">
+                                <div class="detail-item row-style">
+                                    <span class="detail-label">نوع طرح:</span>
+                                    <span class="detail-val highlight" id="uiConType">--</span>
+                                </div>
+                                <div class="detail-item row-style">
+                                    <span class="detail-label">انقضا:</span>
+                                    <span class="detail-val" id="uiConDays" style="color: var(--text-main);">--</span>
+                                </div>
+                            </div>
+                            <div class="card-actions">
+                                <button class="btn-action primary">تمدید سریع</button>
+                            </div>
+                        </div>
+
+                        <div id="consultInactiveData">
+                            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 20px; line-height: 1.8; font-weight: bold;">با فعال‌سازی این بخش از <b style="color: var(--accent);">۶۰٪ تخفیف المــاس</b> بهره‌مند شوید.</p>
+                            <div class="card-actions">
+                                <button class="btn-action primary" style="background: var(--accent);">مشاهده طرح‌ها</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===============================
+                 📅 رزرو روزانه
+            ================================ -->
+            <div id="view-daily" class="view-section">
+                <div class="section-title" style="margin-bottom: 5px;">تقویم رزرو روزانه</div>
+                <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 20px; font-weight: bold;">روزهای مورد نظر خود را در بازه ۱۴ روز آینده انتخاب کنید:</div>
+                
+                <div class="calendar-grid" id="calendarGrid"></div>
+
+                <div class="checkout-box">
+                    <div class="price-row"><span>روزهای انتخاب شده (جدید):</span><strong id="newDaysCountTxt">0 روز</strong></div>
+                    <div class="price-row"><span>تعداد روزهای قبلی شما در این بازه:</span><strong id="pastDaysCountTxt" style="color: var(--primary);">0 روز</strong></div>
+                    <div class="price-row"><span>هزینه پایه (هر روز):</span><strong id="rateAppliedTxt">0 تومان</strong></div>
+                    
+                    <div class="form-group" style="margin-top: 15px; margin-bottom: 0; display: flex; gap: 10px;">
+                        <input type="text" id="discountCode" class="form-input" placeholder="کد تخفیف (اختیاری)" style="flex: 2; margin-bottom: 0; padding: 12px; font-size: 12px; text-transform: uppercase;">
+                        <button class="btn-action primary" style="flex: 1; border-radius: 16px; margin: 0; padding: 12px;" onclick="applyDiscount()">اعمال کد</button>
+                    </div>
+                    <div id="discountNotice" style="color: var(--warning); font-size: 11px; font-weight: bold; margin-top: 8px; text-align: justify; line-height: 1.6;"></div>
+                    
+                    <!-- درخواست کمد قفل‌دار (مخفی شده) -->
+                    <div id="lockerOptionBox" style="display: none; margin-top: 15px; padding: 14px; border-radius: 16px; background: var(--glass-highlight); border: 1px dashed var(--glass-border);">
+                        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; font-weight: bold;">
+                            <input type="checkbox" id="chkNeedLocker" onchange="updatePricing()" style="width: 18px; height: 18px; accent-color: var(--primary);">
+                            <span>درخواست کمد قفل‌دار (۳۰,۰۰۰ تومان / روز)</span>
+                        </label>
+                        <div id="lockerInfoTxt" style="font-size: 11px; color: var(--text-muted); margin-top: 6px; line-height: 1.6;">
+                            ابتدا روزهای حضور خود را انتخاب کنید.
+                        </div>
+                    </div>
+
+                    <!-- تسویه اجباری کیف پول -->
+                    <div style="margin-top: 15px; padding-top: 15px; border-top: 1px dashed var(--glass-border);">
+                        <div class="price-row">
+                            <span>هزینه خالص صندلی و کمد:</span>
+                            <strong id="netBillTxt">0 تومان</strong>
+                        </div>
+                        <div class="price-row" id="walletAdjRow">
+                            <span id="walletAdjLabel">وضعیت کیف پول:</span>
+                            <strong id="walletAdjVal">0 تومان</strong>
+                        </div>
+                    </div>
+
+                    <div class="price-final"><span style="color: var(--text-main); font-size: 16px;">مبلغ قابل پرداخت: </span><span id="finalPriceTxt">0</span> <span style="font-size: 14px; color: var(--text-muted);">تومان</span></div>
+                </div>
+
+                <div id="paymentInfoBox">
+                    <div class="payment-info">
+                        <div style="font-size: 12px; color: var(--text-muted); font-weight: bold; margin-bottom: 12px;">لطفاً مبلغ فوق را به شماره کارت زیر واریز نمایید:</div>
+                        <div style="font-size: 24px; font-weight: 900; color: var(--text-main); letter-spacing: 2px; margin-bottom: 5px; font-family: Vazirmatn;" id="cardNumber">6219861810380484</div>
+                        <div style="font-size: 13px; color: var(--text-muted); font-weight: bold; margin-bottom: 18px;">به نام: <span style="color: var(--primary);">ارشاد شفیعی</span></div>
+                        <button class="copy-btn" onclick="copyCard()" id="btnCopyCard">
+                            <svg viewBox="0 0 24 24" width="16" height="16"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                            کپی شماره کارت
+                        </button>
+                    </div>
+
+                    <label class="file-upload" id="uploadBox">
+                        <svg viewBox="0 0 24 24" width="32" height="32"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                        <div style="font-size: 13px; color: var(--text-muted); font-weight: bold;" id="uploadText">تصویر فیش واریزی را اینجا آپلود کنید</div>
+                        <input type="file" id="receiptFile" accept="image/*" onchange="handleFileSelect(event)">
+                    </label>
+                </div>
+
+                <div class="rules-container">
+                    <div class="rules-scroll-box">
+                        <strong style="color: var(--primary); font-size: 13px;">قوانین انضباطی و محیطی سالن مطالعه راهینو:</strong>
+                        <ul id="dailyRulesList">
+                            <li>امکان بازگشت وجه پس از ثبت رزرو وجود ندارد.</li>
+                            <li>فیش واریزی باید متعلق به همین تراکنش باشد.</li>
+                            <li>حفظ سکوت و آرامش، رعایت اخلاق و حرمت‌های اجتماعی، احترام به حقوق دیگران و برخورد مناسب با مسئولین و سایر دانش‌آموزان الزامی است.</li>
+                            <li>در تایم‌های مطالعه، هرگونه پیاده‌روی بی‌مورد، مراجعه به میز دیگران برای صحبت، و پچ‌پچ کردن اکیداً ممنوع است.</li>
+                            <li>استفاده از تلفن همراه در بخش‌های مختلف سالن مطالعه ممنوع می‌باشد.</li>
+                            <li>صرف غذا تنها در تایم‌های مشخص‌شده برای ناهار و صرفاً در بخش‌های مجاز (آشپزخانه یا چیل‌زون) امکان‌پذیر است.</li>
+                            <li>تمامی دانش‌آموزان موظفند در اپلیکیشن بوفه ثبت‌نام نموده و کلیه خریدهای خوراکی خود را منحصراً از طریق این پلتفرم انجام دهند.</li>
+                            <li>حفظ نظم و پاکیزگی سالن الزامی است و دانش‌آموزان باید قبل از خروج، میز خود را کاملاً مرتب کرده و زباله‌هایشان را جمع‌آوری نمایند.</li>
+                            <li>از آوردن وسایل زینتی و قیمتی خودداری شود؛ مؤسسه هیچ‌گونه مسئولیتی در قبال مفقودی اشیاء قیمتی، طلا و پول دانش‌آموز ندارد.</li>
+                            <li>چنانچه دانش‌آموز به اموال سالن خسارتی وارد کند، موظف است هزینه خسارت وارده را شخصاً پرداخت نماید.</li>
+                            <li>پس از خروج دانش‌آموز از مجموعه، مسئولیت هرگونه اتفاق و رفت‌وآمد بر عهده اولیا می‌باشد.</li>
+                            <li>بروز حوادث ناشی از بی‌احتیاطی (مانند سوختگی با آب جوش یا شوخی‌های پرخطر) از کنترل سرپرستان خارج بوده و مؤسسه مسئولیتی جز تذکر یا اخراج فرد مخل نظم نخواهد داشت.</li>
+                            <li style="color: var(--danger); font-weight: bold;">در صورت عدم رعایت هر یک از قوانین فوق و دریافت تذکرهای مداوم از سوی سرپرستان، بدون هیچ‌گونه تعارفی از ادامه حضور شخص متخلف در پانسیون جلوگیری به عمل خواهد آمد.</li>
+                        </ul>
+                    </div>
+                    <label class="rules-checkbox-label">
+                        <input type="checkbox" id="rulesCheckbox" onchange="validateSubmitButton()">
+                        <span>تمام قوانین فوق را خوانده و می‌پذیرم. (تخلف = لغو دسترسی)</span>
+                    </label>
+                </div>
+
+                <button class="btn-submit" id="btnSubmitBooking" onclick="submitBooking()" disabled>تایید نهایی و رزرو قطعی</button>
+            </div>
+
+            <!-- ===============================
+                 💎 رزرو ماهانه (Gateway فروشگاه)
+            ================================ -->
+            <div id="view-monthly" class="view-section">
+                <div class="header-title" style="display:flex; justify-content:center; align-items:center; position:relative; margin-bottom: 30px;">
+                    <h1 style="font-size: 20px; font-weight: 900; color: var(--primary);">پروفایل و اشتراک من</h1>
+                </div>
+
+                <div id="activeSubGateway" style="display: none;">
+                    <div style="font-size: 15px; font-weight: 900; color: var(--text-main); margin-bottom: 15px;">اشتراک‌های فعال شما</div>
+                    <div id="gwCardContainer"></div>
+
+                    <!-- دعوت‌نامه‌های اختصاصی CIP (برای VIP و دانش‌آموزی که تب روزانه ندارند) -->
+                    <div id="myPrivateInvitesBox" style="display: none; margin-bottom: 15px; padding: 14px; border-radius: 18px; background: #141e2e; border: 1px solid rgba(230, 115, 129, 0.45);">
+                        <div style="font-size: 13px; font-weight: 900; color: var(--accent); margin-bottom: 10px;">دعوت‌نامه‌های اختصاصی رزرو برای شما</div>
+                        <div id="myPrivateInvitesList" class="history-list"></div>
+                    </div>
+
+                    <div id="myCipUpgradesBox" style="display: none; margin-bottom: 15px; padding: 14px; border-radius: 18px; background: #141e2e; border: 1px solid rgba(236, 72, 153, 0.45);">
+                        <div style="font-size: 13px; font-weight: 900; color: #f472b6; margin-bottom: 10px;">دعوت به ارتقای موقت به اتاق CIP</div>
+                        <div id="myCipUpgradesList" class="history-list"></div>
+                    </div>
+
+                    <div class="dashed-add-box" onclick="showToast('بخش مشاوره در آپدیت بعدی فعال می‌شود.', 'info')">
+                        <span style="font-size: 24px; color: #a855f7;">+</span> افزودن طرح مشاوره به اکانت
+                    </div>
+
+                    <button id="btnVipAbsence" class="btn-gw" style="display: none; background: linear-gradient(135deg, #f59e0b, #d97706);" onclick="toggleMonthlyDrawer('vipAbsenceDrawer')">
+                        اعلام عدم حضور (آزادسازی ظرفیت)
+                    </button>
+                    <button id="btnCipInvite" class="btn-gw" style="display: none; background: linear-gradient(135deg, #ec4899, #be185d);" onclick="toggleMonthlyDrawer('cipInviteDrawer')">
+                        دعوت اختصاصی دوست (رزرو CIP)
+                    </button>
+                    <button id="btnStudentPlanDays" class="btn-gw" style="display: none; background: linear-gradient(135deg, #3b82f6, #2563eb);" onclick="toggleMonthlyDrawer('studentPlanDrawer')">
+                        تقویم اعلام حضور (طرح ۱۵ روزه)
+                    </button>
+
+                    <button class="btn-gw store" onclick="openRenewal()">تمدید همین طرح</button>
+                    <button class="btn-gw trade" style="background: var(--danger); box-shadow: 0 8px 20px rgba(239, 68, 68, 0.2);" onclick="openCancellation()">درخواست لغو قرارداد</button>
+
+                    <!-- پنل کشویی ۱: اعلام عدم حضور VIP (تقویم ۷ ستونه) -->
+                    <div id="vipAbsenceDrawer" class="inline-drawer-panel">
+                        <div class="drawer-header">
+                            <div class="drawer-title">اعلام عدم حضور (آزادسازی ظرفیت)</div>
+                            <button class="close-btn" onclick="toggleMonthlyDrawer('vipAbsenceDrawer')">X</button>
+                        </div>
+                        <div style="font-size: 11.5px; color: #cbd5e1; line-height: 1.7; margin-bottom: 6px;">
+                            روزهایی که در پانسیون نیستید را انتخاب کنید. پس از رزرو و تأیید حضور، سهم شما به کیف پولتان واریز می‌شود.
+                        </div>
+                        <div class="compact-cal-grid" id="vipAbsenceGrid"></div>
+
+                        <div style="background: rgba(255,255,255,0.05); border: 1px dashed rgba(255,255,255,0.2); padding: 10px 12px; border-radius: 12px; margin-bottom: 12px;">
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12px; font-weight: bold; color: #f8fafc;">
+                                <input type="checkbox" id="chkVipPrivate" onchange="toggleFriendPhoneInput()" style="width: 16px; height: 16px; accent-color: var(--primary);">
+                                <span>آزادسازی اختصاصی برای دوست (اختیاری)</span>
+                            </label>
+                            <div id="vipFriendPhoneGroup" style="display: none; margin-top: 8px;">
+                                <input type="tel" id="vipFriendPhone" class="form-input" placeholder="شماره موبایل دوست (09123456789)" maxlength="11" style="direction: ltr; padding: 10px; font-size: 13px;">
+                            </div>
+                        </div>
+
+                        <button class="btn-submit" id="btnSubmitVipAbs" style="padding: 13px; font-size: 13px;" onclick="submitVipAbsence()" disabled>ثبت عدم حضور (۰ روز)</button>
+
+                        <div style="margin-top: 15px; border-top: 1px dashed rgba(255,255,255,0.15); padding-top: 12px;">
+                            <div style="font-size: 12px; font-weight: 900; color: #f8fafc; margin-bottom: 8px;">تاریخ‌های اعلام‌شده شما:</div>
+                            <div id="vipReleasedList" class="history-list"></div>
+                        </div>
+                    </div>
+
+                    <!-- پنل کشویی ۲: دعوت اختصاصی دوست برای CIP (تقویم ۷ ستونه) -->
+                    <div id="cipInviteDrawer" class="inline-drawer-panel">
+                        <div class="drawer-header">
+                            <div class="drawer-title">دعوت اختصاصی / ارتقای VIP به اتاق CIP</div>
+                            <button class="close-btn" onclick="toggleMonthlyDrawer('cipInviteDrawer')">X</button>
+                        </div>
+                        <div style="font-size: 11.5px; color: #cbd5e1; line-height: 1.7; margin-bottom: 8px;">
+                            در دعوت بیرونی نرخ CIP و سهم راهینو برقرار است؛ در انتخاب عضو ماهانه (VIP)، سهم راهینو ۰ است و میز VIP او برای رزرو روزانه آزاد می‌شود.
+                        </div>
+
+                        <div class="compact-cal-grid" id="cipInviteGrid"></div>
+
+                        <div class="form-group" style="margin-bottom: 10px;">
+                            <select id="cipInviteMode" class="form-input" style="padding: 11px; font-size: 12.5px;" onchange="toggleCipInviteMode()">
+                                <option value="external">دعوت مهمان بیرونی (با شماره موبایل)</option>
+                                <option value="vip_upgrade">ارتقای موقت عضو ماهانه VIP (انتخاب از لیست)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group" id="cipExternalPhoneGroup" style="margin-bottom: 10px;">
+                            <input type="tel" id="cipFriendPhone" class="form-input" placeholder="شماره موبایل مهمان (09123456789)" maxlength="11" style="direction: ltr; padding: 11px; font-size: 13px;">
+                        </div>
+
+                        <div class="form-group" id="cipVipSelectGroup" style="display: none; margin-bottom: 10px;">
+                            <select id="cipVipMemberSelect" class="form-input" style="padding: 11px; font-size: 12.5px;">
+                                <option value="">در حال بارگذاری لیست VIP...</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 12px;">
+                            <select id="cipBillingMode" class="form-input" style="padding: 11px; font-size: 12.5px;">
+                                <option value="charged">دریافت سهم / هزینه (پولی)</option>
+                                <option value="free_waived">رایگان / گذشت از سهم (بدون پرداخت)</option>
+                            </select>
+                        </div>
+
+                        <button class="btn-submit" id="btnSubmitCipInvite" style="padding: 13px; font-size: 13px; background: linear-gradient(135deg, #ec4899, #be185d);" onclick="submitCipInvite()" disabled>ثبت دعوت CIP (۰ روز)</button>
+
+                        <div style="margin-top: 15px; border-top: 1px dashed rgba(255,255,255,0.15); padding-top: 12px;">
+                            <div style="font-size: 12px; font-weight: 900; color: #f8fafc; margin-bottom: 8px;">دعوت‌های ثبت‌شده شما:</div>
+                            <div id="cipReleasedList" class="history-list"></div>
+                        </div>
+                    </div>
+
+                    <!-- پنل کشویی ۳: تقویم اعلام حضور طرح دانش‌آموزی (۱۵ روزه، تقویم ۷ ستونه) -->
+                    <div id="studentPlanDrawer" class="inline-drawer-panel">
+                        <div class="drawer-header">
+                            <div class="drawer-title">تقویم اعلام حضور (طرح ۱۵ روزه)</div>
+                            <button class="close-btn" onclick="toggleMonthlyDrawer('studentPlanDrawer')">X</button>
+                        </div>
+                        <div id="studentPlanQuotaInfo" style="font-size: 12px; font-weight: bold; color: #6ee7b7; background: rgba(16, 185, 129, 0.14); padding: 10px; border-radius: 12px; text-align: center; margin-bottom: 8px;">
+                            در حال محاسبه سهمیه...
+                        </div>
+                        <div style="font-size: 11px; color: #cbd5e1; line-height: 1.7; margin-bottom: 6px;">
+                            روزهای دلخواه خود را انتخاب کنید. کمتر از ۳ روز مانده به هر روز، قفل می‌شود و برای حضور در آن روز باید از رزرو روزانه استفاده کنید.
+                        </div>
+                        <div class="compact-cal-grid" id="studentPlanGrid"></div>
+                        <button class="btn-submit" style="padding: 13px; font-size: 13px;" onclick="saveStudentPlanDays()">ذخیره برنامه حضور</button>
+                    </div>
+                </div>
+
+                <div id="noSubGateway" style="display: none;">
+                    <div class="dashed-add-box" style="border-color: var(--primary); color: var(--primary); background: var(--primary-fade); cursor: default;">
+                        <svg width="20" height="20" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                        شما هنوز میز اختصاصی رزرو نکرده‌اید
+                    </div>
+                    <div class="section-title">طرح‌های پانسیون (ثبت‌نام جدید)</div>
+                    
+                    <div id="newPlansContainer" class="store-grid"></div>
+
+                    <div id="bookingCheckoutSection" style="display: none; margin-top: 30px; animation: fadeInView 0.4s;">
+
+                        <div id="planPolicyBox" style="display: none; margin-bottom: 22px;">
+                            <div class="section-title">انتخاب مدل طرح (تفاوت قیمت و قوانین)</div>
+                            <div class="dur-segments" style="gap: 8px;">
+                                <button type="button" class="dur-seg active" id="segPolicyShared" onclick="setPlanPolicy('shared')" style="flex: 1; padding: 12px 10px; line-height: 1.5;">
+                                    <div style="font-weight: 900;">مدل اقتصادی</div>
+                                    <div style="font-size: 10.5px; opacity: 0.85;">ارزان‌تر • بدون سهم ۵۰٪</div>
+                                </button>
+                                <button type="button" class="dur-seg" id="segPolicyExclusive" onclick="setPlanPolicy('exclusive')" style="flex: 1; padding: 12px 10px; line-height: 1.5;">
+                                    <div style="font-weight: 900;">مدل انعطاف‌پذیر</div>
+                                    <div style="font-size: 10.5px; opacity: 0.85;">گران‌تر • اعلام غیبت و ۵۰٪</div>
+                                </button>
+                            </div>
+                            <div id="planPolicyDesc" style="font-size: 11.5px; color: var(--text-muted); margin-top: 10px; line-height: 1.8; background: var(--glass-highlight); padding: 10px 12px; border-radius: 12px;"></div>
+                        </div>
+                        
+                        <div id="monDateSelectionBox">
+                            <div class="section-title">تاریخ شروع</div>
+                            <div class="date-chips" id="monDateChipsContainer" style="margin-bottom: 20px;"></div>
+                        </div>
+                        
+                        <div class="section-title">مدت زمان رزرو</div>
+                        <div class="dur-segments" style="margin-bottom: 25px; display: flex; gap: 5px;">
+                            <button class="dur-seg active" id="segDur1" onclick="setMonDur('1')" style="flex: 1;">۱ ماهه</button>
+                            <button class="dur-seg" id="segDur3" onclick="setMonDur('3')" style="flex: 1;">۳ ماهه</button>
+                            <button class="dur-seg" id="segDur6" onclick="setMonDur('6')" style="flex: 1;">۶ ماهه</button>
+                            <button class="dur-seg" id="segDur9" onclick="setMonDur('9')" style="flex: 1; border-left: none;">۹ ماهه</button>
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 15px; display: flex; gap: 10px;">
+                            <input type="text" id="monDiscountCode" class="form-input" placeholder="کد تخفیف (اختیاری)" style="flex: 2; margin-bottom: 0; padding: 12px; font-size: 12px; text-transform: uppercase;">
+                            <button class="btn-action primary" style="flex: 1; border-radius: 16px; margin: 0; padding: 12px;" onclick="applyMonDiscount()">اعمال کد</button>
+                        </div>
+                        <div id="monDiscountNotice" style="color: var(--success); font-size: 11px; font-weight: bold; margin-bottom: 20px; line-height: 1.6;"></div>
+
+                        <div class="section-title">نوع تسویه</div>
+                        <div class="dur-segments" style="margin-bottom: 25px;">
+                            <button class="dur-seg active" id="segPayCash" onclick="setMonPlan('cash')">نقدی (تخفیف کامل)</button>
+                            <button class="dur-seg" id="segPayInst" onclick="setMonPlan('monthly')" style="display: none;">اقساط</button>
+                        </div>
+
+                        <div class="checkout-box" style="border-color: var(--glass-border); margin-bottom: 25px;">
+                            <h3 style="color: var(--text-main); font-size: 15px; margin-bottom: 15px; border-bottom: 1px dashed var(--glass-border); padding-bottom: 10px; display: flex; justify-content: space-between;">
+                                صورتحساب
+                                <span id="monLblDurationBadge" style="font-size: 11px; background: var(--primary-fade); color: var(--primary); padding: 4px 8px; border-radius: 8px;">۱ ماهه</span>
+                            </h3>
+                            <div class="price-row"><span>مبلغ پایه:</span><strong id="monLblBase">0 تومان</strong></div>
+                            <div class="price-row" style="color: var(--success);"><span>مجموع تخفیف‌ها:</span><strong id="monLblDisc">0 تومان</strong></div>
+                            <div class="price-final"><span style="color: var(--text-main); font-size: 14px;">مبلغ نهایی قرارداد: </span><span id="monLblFinal" style="color: var(--primary);">0</span> <span style="font-size: 12px; color: var(--text-muted);">تومان</span></div>
+                            
+                            <div style="background: var(--bg-color); border: 1px solid var(--glass-border); padding: 15px; border-radius: 12px; margin-top: 15px;">
+                                <div style="display: flex; justify-content: space-between; font-weight: 900; font-size: 14px; color: var(--danger); margin-bottom: 10px;">
+                                    <span>پرداخت آنی (پیش‌پرداخت):</span><span id="monLblUpfront">0 تومان</span>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; font-size: 12px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--glass-border);" id="monWalletAdjRow">
+                                    <span id="monWalletAdjLabel">تسویه کیف پول:</span>
+                                    <strong id="monWalletAdjVal">0 تومان</strong>
+                                </div>
+                                <div id="monInstList" style="font-size: 12px; color: var(--text-muted); line-height: 1.8; margin-top: 10px;"></div>
+                            </div>
+                        </div>
+
+                        <div id="monPayCardBox" style="background: rgba(15, 23, 42, 0.2); padding: 25px 20px; border-radius: 16px; margin-bottom: 20px; border: 2px solid var(--primary);">
+                            <div style="text-align:center;">
+                                <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px;">مبلغ قابل پرداخت در این لحظه:</div>
+                                <div id="monLblPayNowBig" style="font-size: 28px; font-weight: 900; color: var(--success); margin-bottom: 20px;">۰ تومان</div>
+                            </div>
+                            
+                            <div style="background: var(--bg-color); border: 1px dashed var(--glass-border); padding: 15px; border-radius: 12px; margin-bottom: 15px;">
+                                <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">لطفاً مبلغ فوق را به حساب زیر واریز نمایید:</div>
+                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 5px;">
+                                    <div style="font-size: 20px; font-weight: 900; letter-spacing: 3px; direction: ltr; color: var(--text-main);">6219861810380484</div>
+                                    <button class="icon-btn" style="width:32px; height:32px;" onclick="copyToClipboard('6219861810380484')" title="کپی"><svg viewBox="0 0 24 24" width="16" height="16"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button>
+                                </div>
+                                <div style="font-size: 12px; font-weight: bold; color: var(--primary);">به نام: ارشاد شفیعی فرد - بانک سامان</div>
+                                
+                                <div id="monIbanBox" style="display: none; border-top: 1px dashed var(--glass-border); padding-top: 15px; margin-top: 15px;">
+                                    <div style="font-size: 11px; color: var(--warning); margin-bottom: 10px; font-weight:bold; line-height: 1.6;">به دلیل سقف انتقال، برای مبالغ بالای ۱۵ میلیون از شماره شبا (پایا/ساتنا) استفاده کنید:</div>
+                                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                                        <div style="font-size: 14px; font-weight: 900; letter-spacing: 1px; direction: ltr; color: var(--text-main);">IR 2005 6061 1828 0061 0861 8001</div>
+                                        <button class="icon-btn" style="width:32px; height:32px;" onclick="copyToClipboard('IR200560611828006108618001')" title="کپی شبا"><svg viewBox="0 0 24 24" width="16" height="16"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <label class="file-upload" id="monUploadBox">
+                            <svg viewBox="0 0 24 24" width="32" height="32"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                            <div style="font-size: 13px; color: var(--text-muted); font-weight: bold;" id="monUploadText">تصویر فیش واریزی را آپلود کنید</div>
+                            <input type="file" id="monReceiptFile" accept="image/*" onchange="handleMonFileSelect(event)">
+                        </label>
+
+                        <div class="rules-container">
+                            <div class="rules-scroll-box">
+                                <strong style="color: var(--primary); font-size: 13px;">قوانین و مقررات پذیرش:</strong>
+                                <ul id="dynamicRules"></ul>
+                            </div>
+                            <label class="rules-checkbox-label">
+                                <input type="checkbox" id="monRulesCheckbox" onchange="validateMonSubmit()">
+                                <span>تمامی قوانین فوق را خواندم و شرایط آن را می‌پذیرم.</span>
+                            </label>
+                        </div>
+
+                        <button class="btn-submit" id="btnSubmitMonthly" onclick="submitMonthly()" disabled>تایید نهایی و ثبت قرارداد</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- ===============================
+                 💰 امور مالی
+            ================================ -->
+            <div id="view-finance" class="view-section">
+                <div class="section-title"> امور مالی و اقساط پانسیون</div>
+                <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 20px; font-weight: bold;">در این بخش می‌توانید وضعیت پرداخت‌ها و اقساط طرح‌های پانسیون خود را مشاهده و مدیریت کنید.</p>
+
+                <div class="wallet-card glass-panel" style="margin-bottom: 25px;">
+                    <div class="wallet-info">
+                        <div class="wallet-label">
+                            <svg viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
+                            موجودی کیف پول شما
+                        </div>
+                        <div class="wallet-amount" id="uiWalletBalance">۰ <span>تومان</span></div>
+                    </div>
+                    <div class="wallet-action" style="display: flex; flex-direction: column; gap: 8px;">
+                        <button id="btnWithdraw" class="btn-action" style="display: none; color: var(--danger); border-color: rgba(239, 68, 68, 0.3); padding: 8px 16px; border-radius: 16px; font-size: 11px; font-weight: bold; width: 100%; background: var(--glass-highlight);" onclick="openWithdrawModal()">
+                            برداشت وجه
+                        </button>
+                    </div>
+                </div>
+                
+                <div id="installmentsContainer"></div>
+            </div>
+            
+            <!-- ===============================
+                 👤 پروفایل کاربری
+            ================================ -->
+            <div id="view-profile" class="view-section">
+                
+                <div class="section-title" style="display: flex; align-items: center; gap: 6px;">
+                    <svg viewBox="0 0 24 24" width="20" height="20" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                    صندوق پیام‌های من
+                </div>
+                <div class="glass-panel" style="padding: 15px; margin-bottom: 25px; max-height: 300px; overflow-y: auto;" id="messagesContainer">
+                    <div style="text-align: center; color: var(--text-muted); font-size: 12px; padding: 20px;">پیامی ندارید.</div>
+                </div>
+
+                <div class="section-title" style="display: flex; align-items: center; gap: 6px;">
+                    <svg viewBox="0 0 24 24" width="20" height="20" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                    معرفی به دوستان (کسب درآمد)
+                </div>
+                <div class="glass-panel" style="padding: 25px 20px; text-align: center; margin-bottom: 25px; border: 1px dashed var(--primary);">
+                    <div style="font-size: 13px; color: var(--text-main); font-weight: bold; margin-bottom: 15px;">کد دعوت اختصاصی شما</div>
+                    <div style="background: var(--primary-fade); padding: 15px; border-radius: 12px; font-size: 22px; font-weight: 900; color: var(--primary); letter-spacing: 3px; margin-bottom: 20px;" id="profReferralCode">RH-XXXXX</div>
+                    
+                    <div style="font-size: 12px; color: var(--text-muted); line-height: 2; text-align: justify; margin-bottom: 20px;">
+                        سلام! من تو پانسیون مطالعاتی راهینو ثبت‌نام کردم.<br><br>
+                        اگه موقع ثبت‌نام کد معرف من رو وارد کنی، همون اول <span style="color: var(--success); font-weight: bold;">۱۰۰ هزار تومان</span> برای رزرو ماهانه و <span style="color: var(--success); font-weight: bold;">۲۰ هزار تومان</span> برای رزرو روزانه تخفیف می‌گیری!<br><br>
+                        کد معرف اختصاصی من: <strong style="color: var(--primary);" id="txtCodeSpan">RH-XXXXX</strong><br>
+                        لینک ثبت‌نام: https://booking.rahinovip.ir
+                    </div>
+                    
+                    <button class="btn-action primary" style="width: 100%; border-radius: 16px;" onclick="copyReferral()">
+                        <svg viewBox="0 0 24 24" width="18" height="18" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                        کپی متن و ارسال برای دوستان
+                    </button>
+                </div>
+
+                <div class="section-title" style="display: flex; align-items: center; gap: 6px;">
+                    <svg viewBox="0 0 24 24" width="20" height="20" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    پروفایل کاربری
+                </div>
+                
+                <div class="glass-panel" style="padding: 25px; margin-bottom: 25px;">
+                    <div style="text-align: center; margin-bottom: 20px;">
+                        <div class="avatar" style="width: 75px; height: 75px; margin: 0 auto 15px; border-radius: 22px; background: var(--primary-fade); color: var(--primary);">
+                            <svg viewBox="0 0 24 24" width="45" height="45" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <h3 style="font-size: 18px; font-weight: 900; color: var(--text-main);" id="profNameTitle">--</h3>
+                        <p style="font-size: 13px; color: var(--text-muted); font-weight: bold; margin-top: 5px; letter-spacing: 1px;" id="profPhoneTitle">--</p>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label style="font-size:11px; color:var(--text-muted); margin-bottom:8px; display:block; font-weight:bold;">نام و نام خانوادگی</label>
+                        <input type="text" id="profName" class="form-input" style="text-align: right;">
+                    </div>
+                    
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                        <div class="form-group">
+                            <label style="font-size:11px; color:var(--text-muted); margin-bottom:8px; display:block; font-weight:bold;">پایه تحصیلی</label>
+                            <input type="text" id="profGrade" class="form-input" style="padding: 12px; font-size: 13px; text-align: right; background: rgba(0,0,0,0.05); color: var(--text-muted); cursor: not-allowed;" readonly>
+                        </div>
+                        <div class="form-group">
+                            <label style="font-size:11px; color:var(--text-muted); margin-bottom:8px; display:block; font-weight:bold;">رشته تحصیلی</label>
+                            <input type="text" id="profMajor" class="form-input" style="padding: 12px; font-size: 13px; text-align: right;">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label style="font-size:11px; color:var(--text-muted); margin-bottom:8px; display:block; font-weight:bold;">نام مدرسه / دانشگاه</label>
+                        <input type="text" id="profSchool" class="form-input" style="text-align: right;">
+                    </div>
+
+                    <div class="form-group" id="profRefSourceGroup" style="display: none;">
+                        <label style="font-size:11px; color:var(--primary); margin-bottom:8px; display:block; font-weight:bold;">نحوه آشنایی شما با راهینو چه بود؟</label>
+                        <select id="profRefSource" class="form-input" style="border-color: var(--primary);">
+                            <option value="" disabled selected>انتخاب کنید...</option>
+                            <option value="اینستاگرام">اینستاگرام</option>
+                            <option value="تلگرام">تلگرام</option>
+                            <option value="سایت راهینو">سایت راهینو</option>
+                            <option value="معرفی دوستان">معرفی دوستان</option>
+                            <option value="تراکت و تبلیغات">تراکت و تبلیغات</option>
+                            <option value="سایر">سایر موارد</option>
+                        </select>
+                    </div>
+                    
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                        <div class="form-group">
+                            <label style="font-size:11px; color:var(--text-muted); margin-bottom:8px; display:block; font-weight:bold;">استان</label>
+                            <input type="text" id="profProvince" class="form-input" style="padding: 12px; font-size: 13px; text-align: right;">
+                        </div>
+                        <div class="form-group">
+                            <label style="font-size:11px; color:var(--text-muted); margin-bottom:8px; display:block; font-weight:bold;">شهر</label>
+                            <input type="text" id="profCity" class="form-input" style="padding: 12px; font-size: 13px; text-align: right;">
+                        </div>
+                    </div>
+                    
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                        <div class="form-group">
+                            <label style="font-size:11px; color:var(--text-muted); margin-bottom:8px; display:block; font-weight:bold;">شماره پدر</label>
+                            <input type="tel" id="profFather" class="form-input" style="padding: 12px; font-size: 13px; letter-spacing: 1px;">
+                        </div>
+                        <div class="form-group">
+                            <label style="font-size:11px; color:var(--text-muted); margin-bottom:8px; display:block; font-weight:bold;">شماره مادر</label>
+                            <input type="tel" id="profMother" class="form-input" style="padding: 12px; font-size: 13px; letter-spacing: 1px;">
+                        </div>
+                    </div>
+
+                    <button class="btn-submit" onclick="submitProfileUpdate()" style="display: flex; justify-content: center; align-items: center; gap: 8px;">
+                        <svg viewBox="0 0 24 24" width="18" height="18" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                        ذخیره اطلاعات
+                    </button>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- ===============================
+             🌐 نوار پایین (Bottom Nav)
+        ================================ -->
+        <nav class="bottom-nav glass-panel" style="display: none;">
+            <div class="nav-item active" id="navDashboard" onclick="switchView('view-dashboard', this)">
+                <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                <span>داشبورد</span>
+            </div>
+            <div class="nav-item" id="navDaily" onclick="switchView('view-daily', this)">
+                <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                <span>رزرو روزانه</span>
+            </div>
+            <div class="nav-item" id="navMonthly" onclick="switchView('view-monthly', this)">
+                <svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+                <span>رزرو ماهانه</span>
+            </div>
+            <div class="nav-item" id="navFinance" onclick="switchView('view-finance', this)">
+                <svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                <span>امور مالی</span>
+            </div>
+            <div class="nav-item" id="navProfile" onclick="switchView('view-profile', this)">
+                <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                <span>پروفایل</span>
+            </div>
+        </nav>
+
+    </div>
+
+    <!-- ===============================
+         🪟 مودال‌ها (Modals)
+    ================================ -->
+    <div class="modal-overlay" id="historyModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                    تاریخچه رزروهای روزانه
+                </div>
+                <button class="close-btn" onclick="closeHistoryModal()"><svg viewBox="0 0 24 24" width="18" height="18"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+            </div>
+            <div class="history-list" id="historyListContainer"></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="withdrawModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">درخواست برداشت وجه</div>
+                <button class="close-btn" onclick="closeWithdrawModal()">X</button>
+            </div>
+            <div style="font-size: 13px; color: var(--text-muted); font-weight: bold; margin-bottom: 15px; line-height: 1.6;">
+                موجودی شما بالای ۵۰۰ هزار تومان است. لطفاً اطلاعات حساب خود را جهت واریز وارد کنید. مبلغ درخواستی پس از بررسی مدیریت به حساب شما واریز خواهد شد.
+            </div>
+            <div class="form-group"><input type="text" id="withdrawCard" class="form-input" placeholder="شماره کارت ۱۶ رقمی" maxlength="16" style="letter-spacing: 2px; direction: ltr;"></div>
+            <div class="form-group"><input type="text" id="withdrawName" class="form-input" placeholder="نام و نام خانوادگی صاحب کارت"></div>
+            <div class="form-group"><input type="number" id="withdrawAmount" class="form-input" placeholder="مبلغ درخواستی (تومان)"></div>
+            <button class="btn-submit" onclick="submitWithdraw()">ثبت درخواست واریز</button>
+        </div>
+    </div>
+    
+    <!-- مودال پرداخت اقساط -->
+    <div class="modal-overlay" id="installmentModal" style="display:none; justify-content:center; align-items:center; background: rgba(0,0,0,0.6); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: 20px; z-index: 9999;">
+        <div class="glass-panel" style="width: 100%; max-width: 420px; padding: 30px 25px; border-radius: 28px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);">
+            
+            <h3 style="text-align: center; color: var(--accent); margin-bottom: 20px; font-weight: 900; letter-spacing: -0.5px;">پرداخت قسط</h3>
+            
+            <div style="font-size: 18px; text-align: center; font-weight: bold; margin-bottom: 25px; color: var(--text-main);">
+                مبلغ قابل پرداخت: <span id="instPayAmount" style="color: var(--success); font-size: 22px;">0</span>
+            </div>
+
+            <div style="display: flex; gap: 12px; margin-bottom: 20px;">
+                <button id="btnInstCard" class="btn-action primary" style="flex:1; border-radius: 16px; padding: 14px;" onclick="selectInstPayMethod('card')">کارت به کارت</button>
+                <button id="btnInstWallet" class="btn-action" style="flex:1; border-radius: 16px; padding: 14px;" onclick="selectInstPayMethod('wallet')">کیف پول</button>
+            </div>
+
+            <div id="instWalletStatusBadge" style="text-align: center; font-size: 12.5px; margin-bottom: 15px; font-weight: bold; line-height: 1.6;"></div>
+
+            <div id="instCardSection">
+                <div style="background: var(--glass-highlight); padding: 20px 15px; border-radius: 20px; text-align: center; margin-bottom: 20px; border: 1px dashed var(--accent); box-shadow: inset 0 2px 10px rgba(0,0,0,0.05);">
+                    <div style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 10px; font-weight: bold;">لطفاً مبلغ قسط را به کارت زیر واریز کنید:</div>
+                    <div class="card-number-text" style="font-size: 24px; font-family: 'Vazirmatn', sans-serif; letter-spacing: 4px; font-weight: 900; color: var(--text-main); margin-bottom: 12px; direction: ltr; display: inline-block;">6219-8618-1038-0484</div>
+                    <div style="font-size: 13px; font-weight: bold; margin-bottom: 18px; color: var(--text-main);">به نام: <span style="color: var(--accent);">ارشاد شفیعی</span></div>
+                    <button class="btn-action" style="padding: 10px 20px; font-size: 12px; width: auto; margin: 0 auto; border-radius: 14px;" onclick="copyCardInst(this)">کپی شماره کارت</button>
+                </div>
+                
+                <label class="file-upload" id="instUploadBox" style="padding: 25px 10px; border: 2px dashed var(--glass-border); border-radius: 20px; background: var(--glass-highlight); text-align: center; cursor: pointer; display: block; transition: var(--transition);">
+                    <div style="font-size: 13px; color: var(--text-main); font-weight: bold;" id="instUploadText">آپلود رسید واریز</div>
+                    <input type="file" accept="image/*" onchange="handleInstFileSelect(event)" style="display: none;">
+                </label>
+            </div>
+
+            <div style="display: flex; gap: 12px; margin-top: 30px;">
+                <button class="btn-submit" id="btnSubmitInst" style="flex: 2; padding: 16px; border-radius: 16px; box-shadow: 0 8px 20px var(--primary-fade);" onclick="submitInstallment()" disabled>تایید و پرداخت</button>
+                <button class="btn-action" style="flex: 1; padding: 16px; border-radius: 16px;" onclick="closeInstallmentModal()">انصراف</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- مودال لغو قرارداد -->
+    <div class="modal-overlay" id="cancelModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title" style="color: var(--danger);">درخواست لغو قرارداد</div>
+                <button class="close-btn" onclick="closeCancelModal()">X</button>
+            </div>
+            <div id="cancelModalBody" style="font-size:13px; line-height:1.8; margin-top: 10px;"></div>
+            <button class="btn-submit" style="background: var(--danger); margin-top: 15px; box-shadow: 0 10px 25px rgba(239, 68, 68, 0.3);" onclick="submitCancellation()">تایید و ارسال درخواست لغو</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="cipUpgradePayModal" style="display:none; justify-content:center; align-items:center; z-index:9999;">
+        <div class="glass-panel" style="width:92%; max-width:410px; padding:24px 20px; border-radius:26px;">
+            <h3 style="text-align:center; color:#f472b6; font-weight:900; margin-bottom:14px;">پرداخت سهم ارتقای اتاق CIP</h3>
+            <div style="text-align:center; font-size:15px; font-weight:bold; margin-bottom:16px;">
+                مبلغ قابل پرداخت: <span id="cipPayAmountTxt" style="color:var(--success);">0 تومان</span>
+            </div>
+            <div style="background:var(--glass-highlight); border:1px dashed var(--accent); border-radius:16px; padding:14px; text-align:center; margin-bottom:14px;">
+                <div style="font-size:18px; font-weight:900; letter-spacing:3px; direction:ltr;">6219861810380484</div>
+                <div style="font-size:12px; color:var(--text-muted); margin:6px 0 10px;">به نام: ارشاد شفیعی</div>
+                <button class="copy-btn" onclick="copyCard()">کپی شماره کارت</button>
+            </div>
+            <label class="file-upload" id="cipPayUploadBox" style="padding:18px;">
+                <div id="cipPayUploadText" style="font-size:12.5px; font-weight:bold;">آپلود تصویر فیش واریزی</div>
+                <input type="file" accept="image/*" onchange="handleCipPayFileSelect(event)">
+            </label>
+            <div style="display:flex; gap:10px;">
+                <button class="btn-submit" id="btnConfirmCipPay" style="flex:2; padding:13px;" onclick="confirmCipUpgradeWithReceipt()" disabled>تأیید پرداخت و ارتقا</button>
+                <button class="btn-action" style="flex:1; padding:13px;" onclick="closeCipUpgradePayModal()">انصراف</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="app.js"></script>
+</body>
+</html>
