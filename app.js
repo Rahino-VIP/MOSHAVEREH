@@ -1009,11 +1009,29 @@ async function submitVipAbsence() {
 }
 
 async function cancelVipSlot(slotId) {
-    const { data: row } = await supabaseClient.from('pan_released_slots').select('source_type, status').eq('id', slotId).single();
+    const { data: row } = await supabaseClient
+        .from('pan_released_slots')
+        .select('source_type, status')
+        .eq('id', slotId)
+        .single();
+
     if (!row || row.source_type === 'cip_upgrade' || row.status !== 'available') {
-        return showToast('این روز به دلیل ارتقای CIP قابل لغو نیست.', 'warning');
+        showToast('این روز رزرو شده یا قابل لغو نیست.', 'warning');
+        return loadMyReleasedSlots();
     }
-    await supabaseClient.from('pan_released_slots').update({ status: 'cancelled' }).eq('id', slotId).eq('status', 'available');
+
+    const { data: updated, error } = await supabaseClient
+        .from('pan_released_slots')
+        .update({ status: 'cancelled' })
+        .eq('id', slotId)
+        .eq('status', 'available')
+        .select('id');
+
+    if (error || !updated || updated.length === 0) {
+        showToast('هم‌زمان رزرو شد و امکان لغو آن وجود ندارد.', 'warning');
+        return loadMyReleasedSlots();
+    }
+
     showToast('درخواست عدم حضور لغو شد.', 'info');
     await loadMyReleasedSlots();
 }
@@ -1443,13 +1461,23 @@ function renderGatewayInactive(plans, userGrade) {
 function openRenewal() {
     if (!activePansion) return;
 
-    let pType = activePansion.plan_type || activePansion.service_type;
-    let activePlanData = availablePansionPlans.find(p => p.type === pType) || { base_price: 3600000 };
+    let pType = (activePansion.plan_type || activePansion.service_type || 'vip').toLowerCase();
+    let lookupType = pType;
+    if (pType === 'vip') {
+        lookupType = (activePansion.absence_policy === 'exclusive') ? 'vip_exclusive' : 'vip_shared';
+    }
+
+    let activePlanData =
+        availablePansionPlans.find(p => p.type === lookupType) ||
+        availablePansionPlans.find(p => p.type === pType) ||
+        { base_price: 3600000 };
+
     let remainDays = calcShamsiRemainDays(activePansion.end_date);
 
     monState.txType = 'renew';
-    monState.planType = pType;
-    monState.basePrice = activePlanData.base_price;
+    monState.planType = lookupType;
+    monState.basePrice = Number(activePlanData.base_price) || 3600000;
+    selectedAbsencePolicy = lookupType.endsWith('exclusive') ? 'exclusive' : 'shared';
 
     if (remainDays <= 0) {
         monState.startDate = getShamsiDateSafe(new Date());
@@ -1458,6 +1486,9 @@ function openRenewal() {
         monState.startDate = calcSimpleShamsi(activePansion.end_date, 0, 1);
         monState.renewRemainDays = remainDays;
     }
+
+    let policyBox = document.getElementById('planPolicyBox');
+    if (policyBox) policyBox.style.display = 'none';
 
     let checkoutBox = document.getElementById('bookingCheckoutSection');
     if (checkoutBox) document.getElementById('view-monthly').appendChild(checkoutBox);
