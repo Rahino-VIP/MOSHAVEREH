@@ -2305,6 +2305,7 @@ async function loadReleasesAdminPanel() {
         const parts = new Intl.DateTimeFormat('fa-IR', { weekday: 'long' }).formatToParts(d);
         relWindow14.push({
             date: getShamsiDateDash(d),
+            miladi: d.toLocaleDateString('en-CA', { timeZone: 'Asia/Tehran' }),
             dayName: parts.find(p => p.type === 'weekday').value
         });
     }
@@ -2455,21 +2456,64 @@ function toggleAdminReleaseDate(dateStr) {
     renderAdminReleaseCalendar();
 }
 
+function shamsiToMiladiApprox(shamsiDash) {
+    const parts = (shamsiDash || '').replace(/\//g, '-').split('-').map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) {
+        return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Tehran' });
+    }
+    const [jy, jm, jd] = parts;
+    // تبدیل دقیق تقویم جلالی به میلادی (الگوریتم استاندارد)
+    let gy = jy <= 979 ? 621 : 1600;
+    let y = jy <= 979 ? jy : jy - 979;
+    let days = (365 * y) + (Math.floor(y / 33) * 8) + Math.floor(((y % 33) + 3) / 4) + 78 + jd;
+    days += (jm < 7) ? (jm - 1) * 31 : ((jm - 7) * 30) + 186;
+    gy += 400 * Math.floor(days / 146097);
+    days %= 146097;
+    let leap = true;
+    if (days >= 36525) {
+        days--;
+        gy += 100 * Math.floor(days / 36524);
+        days %= 36524;
+        if (days >= 365) days++;
+        else leap = false;
+    }
+    gy += 4 * Math.floor(days / 1461);
+    days %= 1461;
+    if (days >= 366) {
+        leap = false;
+        days -= 366;
+        gy += Math.floor(days / 365);
+        days %= 365;
+    }
+    const mdays = [0, 31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    let gm = 1;
+    for (; gm <= 12 && days >= mdays[gm]; gm++) days -= mdays[gm];
+    const gd = days + 1;
+    return `${gy}-${String(gm).padStart(2, '0')}-${String(gd).padStart(2, '0')}`;
+}
+
 async function submitAdminReleaseSlots() {
     const ownerPhone = document.getElementById('relOwnerSelect')?.value;
     if (!ownerPhone) return showToast('لطفاً عضو ماهانه را انتخاب کنید.', 'warning');
     if (!relSelectedDates.length) return showToast('حداقل یک روز را انتخاب کنید.', 'warning');
 
     const subObj = relActiveSubsCache.find(s => s.phone_number === ownerPhone);
-    const planType = (subObj?.plan_type || 'vip').toLowerCase().startsWith('cip') ? 'cip' : 'vip';
-    const releaseType = document.getElementById('relTypeSelect')?.value || 'public';
-    const friendPhone = (document.getElementById('relFriendPhone')?.value || '').trim();
+    const isCip = (subObj?.plan_type || '').toLowerCase().startsWith('cip');
+    const planType = isCip ? 'cip' : 'vip';
+
+    const releaseType = isCip ? 'private' : (document.getElementById('relTypeSelect')?.value || 'public');
+    const friendPhone = toEngDigits((document.getElementById('relFriendPhone')?.value || '').trim());
     const customPriceRaw = document.getElementById('relCustomPrice')?.value;
-    const customPrice = customPriceRaw ? Number(customPriceRaw) : null;
+    const customPrice = customPriceRaw ? Number(customPriceRaw) : (isCip ? 350000 : null);
 
     if (releaseType === 'private' && friendPhone.length < 10) {
         return showToast('شماره موبایل فرد هدف را درست وارد کنید.', 'warning');
     }
+
+    const miladiMap = {};
+    (relWindow14 || []).forEach(w => {
+        if (w.miladi) miladiMap[w.date] = w.miladi;
+    });
 
     const ok = await askConfirm(
         'ثبت میز برای رزرو',
@@ -2480,8 +2524,9 @@ async function submitAdminReleaseSlots() {
     const rows = relSelectedDates.map(dt => ({
         owner_phone: ownerPhone,
         owner_plan_type: planType,
-        source_type: planType === 'cip' ? 'admin_cip_release' : 'admin_vip_release',
+        source_type: isCip ? 'admin_cip_release' : 'admin_vip_release',
         target_date: dt,
+        target_date_miladi: miladiMap[dt] || shamsiToMiladiApprox(dt),
         release_type: releaseType,
         target_friend_phone: releaseType === 'private' ? friendPhone : null,
         custom_price: customPrice,
