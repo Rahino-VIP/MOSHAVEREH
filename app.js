@@ -21,7 +21,10 @@ let base64Image = "";
 let appliedDiscountCode = "";
 let discountAmount = 0;
 let globalUserPastReservations = [];
-const pricingTiers = { 1: 250, 2: 235, 3: 220, 4: 210, 5: 200, 6: 190, 7: 180 };
+let pricingTiers = { 1: 220, 2: 210, 3: 200, 4: 190, 5: 180, 6: 175, 7: 170 };
+let privateCipSlotPriceMap = {};
+let pendingPrivateInvite = null;
+let privateInviteReceiptBase64 = "";
 
 // متغیرهای سیستم جدید ظرفیت، کمد و تسویه اجباری کیف پول
 let panSettings = { owner_share_percent: 50, total_daily_lockers: 4, locker_daily_price: 30000, base_daily_capacity: 4 };
@@ -1089,12 +1092,14 @@ async function loadVipMembersForCip() {
     const sel = document.getElementById('cipVipMemberSelect');
     if (!sel) return;
 
-    const { data: subs, error } = await supabaseClient.from('pan_monthly_subs')
-        .select('phone_number')
+    const { data: subs, error } = await supabaseClient
+        .from('pan_monthly_subs')
+        .select('phone_number, plan_type')
         .eq('status', 'active')
-        .eq('plan_type', 'vip');
+        .in('plan_type', ['vip', 'vip_shared', 'vip_exclusive']);
 
     if (error) {
+        console.error('loadVipMembersForCip error:', error);
         sel.innerHTML = '<option value="">خطا در دریافت لیست VIP</option>';
         return;
     }
@@ -1105,7 +1110,11 @@ async function loadVipMembersForCip() {
         return;
     }
 
-    const { data: users } = await supabaseClient.from('users').select('phone_number, full_name').in('phone_number', phones);
+    const { data: users } = await supabaseClient
+        .from('users')
+        .select('phone_number, full_name')
+        .in('phone_number', phones);
+
     cipGuestNameMap = {};
     (users || []).forEach(u => { cipGuestNameMap[u.phone_number] = u.full_name || 'عضو VIP'; });
 
@@ -1985,6 +1994,18 @@ async function submitMonthly() {
 // ==========================================
 // 📅 رزرو روزانه (موتور جدید اتمیک + کمد + تسویه اجباری کیف پول)
 // ==========================================
+function normalizePricingTiers(raw) {
+    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (!parsed || typeof parsed !== 'object') return null;
+    const out = {};
+    Object.keys(parsed).forEach(k => {
+        const dayKey = parseInt(k, 10);
+        const val = Number(parsed[k]);
+        if (!isNaN(dayKey) && !isNaN(val)) out[dayKey] = val;
+    });
+    return Object.keys(out).length ? out : null;
+}
+
 async function initializeBookingEngine() {
     window14Dates = [];
     for (let i = 0; i < 14; i++) {
@@ -2005,7 +2026,10 @@ async function initializeBookingEngine() {
         const [setRes, capRes, relRes, lockRes] = await Promise.all([
             supabaseClient.from('pan_settings').select('key, value'),
             supabaseClient.from('pan_daily_capacity').select('*').in('target_date', justDates),
-            supabaseClient.from('pan_released_slots').select('target_date, release_type, target_friend_phone').in('target_date', justDates).eq('status', 'available'),
+            supabaseClient.from('pan_released_slots')
+                .select('target_date, release_type, target_friend_phone, owner_plan_type, custom_price')
+                .in('target_date', justDates)
+                .eq('status', 'available'),
             supabaseClient.from('pan_locker_bookings').select('target_date').in('target_date', justDates)
         ]);
 
@@ -2013,11 +2037,12 @@ async function initializeBookingEngine() {
             setRes.data.forEach(s => {
                 if (s.key === 'daily_pricing_tiers') {
                     try {
-                        const parsed = typeof s.value === 'string' ? JSON.parse(s.value) : s.value;
-                        if (parsed && typeof parsed === 'object') pricingTiers = parsed;
+                        const normalized = normalizePricingTiers(s.value);
+                        if (normalized) pricingTiers = normalized;
                     } catch (e) {}
                 } else {
-                    panSettings[s.key] = Number(s.value);
+                    const num = Number(s.value);
+                    if (!isNaN(num)) panSettings[s.key] = num;
                 }
             });
         }
@@ -2027,12 +2052,18 @@ async function initializeBookingEngine() {
 
         releasedSlotsPublicCount = {};
         releasedSlotsPrivateForMe = {};
+        privateCipSlotPriceMap = {};
+
         if (relRes.data) {
             relRes.data.forEach(slot => {
                 if (slot.release_type === 'public') {
                     releasedSlotsPublicCount[slot.target_date] = (releasedSlotsPublicCount[slot.target_date] || 0) + 1;
                 } else if (slot.release_type === 'private' && slot.target_friend_phone === currentUser.phone_number) {
                     releasedSlotsPrivateForMe[slot.target_date] = (releasedSlotsPrivateForMe[slot.target_date] || 0) + 1;
+                    if ((slot.owner_plan_type || '').toLowerCase() === 'cip') {
+                        const cipRate = slot.custom_price ? Number(slot.custom_price) : (panSettings.cip_daily_price || 350000);
+                        privateCipSlotPriceMap[slot.target_date] = cipRate;
+                    }
                 }
             });
         }
@@ -2117,18 +2148,31 @@ function updatePricing() {
 
     let applicableRate = 0;
     if (totalD > 0) {
-        applicableRate = pricingTiers[totalD] || pricingTiers[8] || 180;
+        applicableRate = pricingTiers[totalD] || pricingTiers[7] || 180;
     }
 
-    let seatsTotal = (newSelectedDays * applicableRate) * 1000;
+    let seatsTotal = 0;
+    let cipDaysCount = 0;
+    selectedNewDates.forEach(dt => {
+        if (privateCipSlotPriceMap[dt] !== undefined) {
+            seatsTotal += Number(privateCipSlotPriceMap[dt]);
+            cipDaysCount += 1;
+        } else {
+            seatsTotal += applicableRate * 1000;
+        }
+    });
+
     let discountMsg = "";
+    if (cipDaysCount > 0) {
+        discountMsg += `👑 نرخ دعوت اختصاصی CIP برای ${cipDaysCount} روز اعمال شد.<br>`;
+    }
 
     let isFirstEverDaily = (globalUserPastReservations.length === 0);
     if (isFirstEverDaily && newSelectedDays > 0) {
         seatsTotal -= 50000;
         discountMsg += `۵۰,۰۰۰ تومان هدیه اولین رزرو اعمال شد.<br>`;
     } else if (activeBookedDaysInWindow > 0 && newSelectedDays > 0) {
-        discountMsg += `روزهای جدید با نرخ پلکانی (${applicableRate} هزار تومان) محاسبه شد.<br>`;
+        discountMsg += `روزهای عادی با نرخ پلکانی (${applicableRate} هزار تومان) محاسبه شد.<br>`;
     }
 
     if (isFirstEverDaily && currentUser.invited_by && newSelectedDays > 0) {
@@ -2202,7 +2246,7 @@ function updatePricing() {
 
     document.getElementById('newDaysCountTxt').innerText = `${newSelectedDays} روز`;
     document.getElementById('pastDaysCountTxt').innerText = `${activeBookedDaysInWindow} روز`;
-    document.getElementById('rateAppliedTxt').innerText = `${applicableRate} هزار تومان`;
+    document.getElementById('rateAppliedTxt').innerText = cipDaysCount > 0 ? `CIP + ${applicableRate}k` : `${applicableRate} هزار تومان`;
     if (document.getElementById('netBillTxt')) document.getElementById('netBillTxt').innerText = `${calculatedNetBill.toLocaleString()} تومان`;
     document.getElementById('finalPriceTxt').innerText = finalAmountToPay.toLocaleString();
     if (document.getElementById('discountNotice')) document.getElementById('discountNotice').innerHTML = discountMsg;
