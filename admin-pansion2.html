@@ -162,6 +162,16 @@
             .card { flex-direction: column; align-items: flex-start; gap: 15px; }
             .card > div:last-child { width: 100%; display: flex; gap: 10px; flex-wrap: wrap; }
             .card .btn { flex: 1; justify-content: center; }
+
+            .rel-search-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.rel-search-row .cap-input { margin: 0; }
+.rel-search-query { flex: 1 1 200px; min-width: 0; text-align: right; }
+.rel-search-phone { flex: 0 0 175px; min-width: 140px; direction: ltr; }
+.rel-search-results { max-height: 170px; margin-top: 8px; }
+@media (max-width: 640px) {
+    .rel-search-phone { flex: 1 1 100%; }
+    .rel-search-results { max-height: 140px; }
+}
         }
     </style>
 </head>
@@ -616,6 +626,7 @@
 
     <!-- فرم ثبت دستی از طرف دانش‌آموز -->
     <!-- فرم ثبت دستی از طرف دانش‌آموز -->
+    <!-- فرم ثبت دستی از طرف دانش‌آموز -->
     <div class="op-panel" style="margin-bottom:22px;">
         <h4 style="color:var(--warning); font-size:15px; margin-bottom:14px;">➕ گذاشتن میز / دعوت برای رزرو از طرف VIP یا CIP</h4>
 
@@ -665,11 +676,11 @@
             <!-- جستجو و انتخاب از users (برای VIP اختصاصی و CIP بیرونی) -->
             <div id="relFriendPhoneWrap" style="display:none; grid-column: 1 / -1;">
                 <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">جستجو در کاربران (نام یا شماره) / شماره موبایل:</label>
-                <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                    <input type="text" id="relUserSearchInput" class="cap-input" style="margin:0; flex:1; min-width:180px; text-align:right;" placeholder="مثلاً نام یا 0912..." oninput="renderRelUserSearchList()">
-                    <input type="tel" id="relFriendPhone" class="cap-input" style="margin:0; width:170px; direction:ltr;" maxlength="11" placeholder="09123456789">
+                <div class="rel-search-row">
+                    <input type="text" id="relUserSearchInput" class="cap-input rel-search-query" placeholder="مثلاً نام یا 0912..." oninput="renderRelUserSearchList()">
+                    <input type="tel" id="relFriendPhone" class="cap-input rel-search-phone" maxlength="11" placeholder="09123456789">
                 </div>
-                <div class="user-search-results" id="relUserSearchResults" style="max-height:150px; margin-top:8px;"></div>
+                <div class="user-search-results rel-search-results" id="relUserSearchResults"></div>
             </div>
 
             <!-- نرخ سفارشی فقط برای اسلات‌های آزادشده -->
@@ -683,7 +694,7 @@
         <div class="admin-cal-grid" id="adminReleaseCalGrid"></div>
 
         <div style="display:flex; justify-content:flex-end; margin-top:12px;">
-            <button class="btn btn-green" id="btnSubmitAdminRelease" onclick="submitAdminReleaseSlots()">✅ ثبت میز / دعوت</button>
+            <button class="btn btn-green" id="btnSubmitAdminRelease" onclick="submitAdminReleaseSlots()" style="width:100%; max-width:280px;">✅ ثبت میز / دعوت</button>
         </div>
     </div>
 </div>
@@ -2293,8 +2304,15 @@ let relAllMonthlySubsCache = [];
 let relSelectedDates = [];
 let relWindow14 = [];
 
+function toEngDigits(str) {
+    if (!str) return '';
+    return String(str)
+        .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+        .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+}
+
 function shamsiToMiladiApprox(shamsiDash) {
-    const parts = (shamsiDash || '').replace(/\//g, '-').split('-').map(Number);
+    const parts = toEngDigits(shamsiDash || '').replace(/\//g, '-').split('-').map(Number);
     if (parts.length !== 3 || parts.some(Number.isNaN)) {
         return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Tehran' });
     }
@@ -2331,11 +2349,12 @@ function shamsiToMiladiApprox(shamsiDash) {
 function renderRelUserSearchList() {
     const box = document.getElementById('relUserSearchResults');
     if (!box) return;
-    const q = (document.getElementById('relUserSearchInput')?.value || '').trim().toLowerCase();
+    const rawQ = toEngDigits((document.getElementById('relUserSearchInput')?.value || '').trim().toLowerCase());
     const matches = (allUsersData || []).filter(u => {
-        if (!q) return true;
-        return (u.full_name && u.full_name.toLowerCase().includes(q)) ||
-               (u.phone_number && u.phone_number.includes(q));
+        if (!rawQ) return true;
+        const name = (u.full_name || '').toLowerCase();
+        const phone = toEngDigits(u.phone_number || '');
+        return name.includes(rawQ) || phone.includes(rawQ);
     }).slice(0, 25);
 
     if (!matches.length) {
@@ -2344,15 +2363,18 @@ function renderRelUserSearchList() {
     }
     box.innerHTML = matches.map(u => `
         <div class="user-search-item" onclick="pickRelUserPhone('${u.phone_number}')">
-            <div><strong>${u.full_name || 'بدون نام'}</strong> <span style="font-size:11px; color:var(--text-muted);">(${u.grade || '-'})</span></div>
-            <span style="font-family:monospace; font-size:12px; color:var(--primary);">${u.phone_number}</span>
+            <div style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                <strong>${u.full_name || 'بدون نام'}</strong>
+                <span style="font-size:11px; color:var(--text-muted);">(${u.grade || '-'})</span>
+            </div>
+            <span style="font-family:monospace; font-size:12px; color:var(--primary); flex-shrink:0;">${u.phone_number}</span>
         </div>
     `).join('');
 }
 
 function pickRelUserPhone(phone) {
     const inp = document.getElementById('relFriendPhone');
-    if (inp) inp.value = phone;
+    if (inp) inp.value = toEngDigits(phone);
     showToast(`شماره ${phone} انتخاب شد.`);
 }
 
@@ -2388,7 +2410,6 @@ async function loadReleasesAdminPanel() {
 
     relAllMonthlySubsCache = subsRes.data || [];
 
-    // لیست اعضای ماهانه برای انتخاب در ارتقای CIP
     const monSel = document.getElementById('relCipMonthlySelect');
     if (monSel) {
         const uniqueMon = new Map();
@@ -2402,7 +2423,6 @@ async function loadReleasesAdminPanel() {
             }).join('');
     }
 
-    // فقط CIP و VIP انعطاف‌پذیر برای صاحب میز/دعوت
     const eligibleSubs = relAllMonthlySubsCache.filter(s => {
         const pType = (s.plan_type || '').toLowerCase();
         const isCip = pType === 'cip' || pType.startsWith('cip_');
@@ -2502,6 +2522,7 @@ function onReleaseTypeChange() {
     document.getElementById('relCipBillingWrap').style.display = 'none';
     document.getElementById('relFriendPhoneWrap').style.display = isPrivate ? 'block' : 'none';
     document.getElementById('relCustomPriceWrap').style.display = 'block';
+    if (isPrivate) renderRelUserSearchList();
 }
 
 function onReleaseCipModeChange() {
@@ -2511,6 +2532,7 @@ function onReleaseCipModeChange() {
     document.getElementById('relCipBillingWrap').style.display = isUpgrade ? 'block' : 'none';
     document.getElementById('relFriendPhoneWrap').style.display = isUpgrade ? 'none' : 'block';
     document.getElementById('relCustomPriceWrap').style.display = isUpgrade ? 'none' : 'block';
+    if (!isUpgrade) renderRelUserSearchList();
 }
 
 function renderAdminReleaseCalendar() {
@@ -2570,7 +2592,7 @@ async function submitAdminReleaseSlots() {
         } else {
             const friendPhone = toEngDigits((document.getElementById('relFriendPhone')?.value || '').trim());
             if (friendPhone.length < 10) return showToast('شماره موبایل مهمان را وارد یا از لیست انتخاب کنید.', 'warning');
-            const customPriceRaw = document.getElementById('relCustomPrice')?.value;
+            const customPriceRaw = toEngDigits(document.getElementById('relCustomPrice')?.value || '');
             const customPrice = customPriceRaw ? Number(customPriceRaw) : 350000;
 
             const ok = await askConfirm('ثبت دعوت بیرونی CIP', `صاحب CIP: ${usersDict[ownerPhone] || ownerPhone}\nمهمان: ${friendPhone}\nروزها: ${relSelectedDates.join(' ، ')}`);
@@ -2593,7 +2615,7 @@ async function submitAdminReleaseSlots() {
     } else {
         const releaseType = document.getElementById('relTypeSelect')?.value || 'public';
         const friendPhone = toEngDigits((document.getElementById('relFriendPhone')?.value || '').trim());
-        const customPriceRaw = document.getElementById('relCustomPrice')?.value;
+        const customPriceRaw = toEngDigits(document.getElementById('relCustomPrice')?.value || '');
         const customPrice = customPriceRaw ? Number(customPriceRaw) : null;
 
         if (releaseType === 'private' && friendPhone.length < 10) {
@@ -2620,6 +2642,7 @@ async function submitAdminReleaseSlots() {
 
     relSelectedDates = [];
     document.getElementById('relCustomPrice').value = '';
+    document.getElementById('relFriendPhone').value = '';
     showToast('✅ با موفقیت ثبت شد.');
     await loadReleasesAdminPanel();
 }
