@@ -2214,6 +2214,8 @@
 let relAllMonthlySubsCache = [];
 let relSelectedDates = [];
 let relWindow14 = [];
+let relSlotsHistoryCache = [];
+let relTransfersHistoryCache = [];
 
 function toEngDigits(str) {
     if (!str) return '';
@@ -2572,6 +2574,78 @@ async function cancelCipTransferAdmin(transferId) {
     await supabaseClient.from('pan_cip_transfers').update({ status: 'cancelled' }).eq('id', transferId).eq('status', 'pending');
     showToast('دعوت لغو شد.');
     await loadReleasesAdminPanel();
+}
+
+function renderReleaseHistorySummary() {
+    const tbody = document.getElementById('relHistorySummaryList');
+    if (!tbody) return;
+
+    const q = toEngDigits((document.getElementById('relHistorySearch')?.value || '').trim().toLowerCase());
+    const stFilter = document.getElementById('relHistoryStatusFilter')?.value || '';
+
+    const combined = [
+        ...relSlotsHistoryCache.map(sl => ({
+            source: sl.owner_plan_type === 'cip' ? 'دعوت CIP' : 'آزادسازی VIP',
+            ownerPhone: sl.owner_phone,
+            peerPhone: sl.booked_by_phone || sl.target_friend_phone || 'عمومی',
+            peerLabel: sl.booked_by_phone
+                ? `رزرو شد توسط: ${usersDict[sl.booked_by_phone] || sl.booked_by_phone}`
+                : (sl.target_friend_phone ? `هدف: ${usersDict[sl.target_friend_phone] || sl.target_friend_phone}` : 'عمومی'),
+            date: sl.target_date || '',
+            status: sl.status,
+            cancelAction: sl.status === 'available' ? `cancelReleaseSlotAdmin('${sl.id}')` : ''
+        })),
+        ...relTransfersHistoryCache.map(tr => ({
+            source: 'ارتقای CIP',
+            ownerPhone: tr.cip_owner_phone,
+            peerPhone: tr.guest_phone,
+            peerLabel: `مهمان: ${usersDict[tr.guest_phone] || tr.guest_phone}`,
+            date: tr.target_date || '',
+            status: tr.status,
+            cancelAction: tr.status === 'pending' ? `cancelCipTransferAdmin('${tr.id}')` : ''
+        }))
+    ].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+    const filtered = combined.filter(item => {
+        if (stFilter && item.status !== stFilter) return false;
+        if (!q) return true;
+        const ownerName = (usersDict[item.ownerPhone] || '').toLowerCase();
+        return ownerName.includes(q) ||
+               toEngDigits(item.ownerPhone || '').includes(q) ||
+               toEngDigits(item.peerPhone || '').includes(q) ||
+               (item.peerLabel || '').toLowerCase().includes(q);
+    });
+
+    if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">موردی با این فیلتر یافت نشد.</td></tr>';
+        return;
+    }
+
+    const labelMap = {
+        available: ['در انتظار رزرو', 'badge-pending'],
+        booked: ['رزرو شده', 'badge-approved'],
+        attended: ['تسویه شده', 'badge-approved'],
+        no_show: ['عدم حضور', 'badge-blocked'],
+        pending: ['منتظر تأیید', 'badge-pending'],
+        accepted: ['تأیید شده', 'badge-approved'],
+        rejected: ['رد شده', 'badge-blocked'],
+        cancelled: ['لغو شده', 'badge-blocked']
+    };
+
+    tbody.innerHTML = filtered.slice(0, 100).map(item => {
+        const [txt, cls] = labelMap[item.status] || [item.status, 'badge-pending'];
+        const ownerName = usersDict[item.ownerPhone] || item.ownerPhone;
+        return `
+            <tr>
+                <td><strong>${item.source}</strong></td>
+                <td><div>${ownerName}</div><div style="font-family:monospace; font-size:11px; color:var(--text-muted);">${item.ownerPhone}</div></td>
+                <td>${item.peerLabel}</td>
+                <td style="direction:ltr; text-align:right;">${item.date.replace(/-/g, '/')}</td>
+                <td><span class="badge ${cls}">${txt}</span></td>
+                <td>${item.cancelAction ? `<button class="action-btn btn-block-sm" onclick="${item.cancelAction}">لغو</button>` : '—'}</td>
+            </tr>
+        `;
+    }).join('');
 }
     </script>
 </body>
