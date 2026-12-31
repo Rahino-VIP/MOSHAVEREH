@@ -57,6 +57,17 @@ function copyToClipboard(text) {
     navigator.clipboard.writeText(text).then(() => alert('✅ با موفقیت کپی شد.'));
 }
 
+const GAS_REPORT_URL = 'https://script.google.com/macros/s/AKfycbz2CXGMkNTKY8Pn--zI4R2l-we9f6jjaCXxYpljlO5trI4IcFxcO46bYm_ogPOHVAm5/exec';
+
+function sendBaleReport(title, lines, imageBase64 = '') {
+    const text = [title, ...lines].filter(Boolean).join('\n');
+    fetch(GAS_REPORT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        body: JSON.stringify({ text, image_base64: imageBase64 || '' })
+    }).catch(err => console.log('Bale report error:', err));
+}
+
 let toastTimer = null;
 function showToast(message, type = 'info') {
     const el = document.getElementById('appToast');
@@ -348,6 +359,15 @@ async function submitRegistration() {
         document.getElementById('regDoneSecA').innerText = userData.security_answer;
 
         document.getElementById('mainLoader').style.display = 'none';
+        sendBaleReport('🆕 ثبت‌نام کاربر جدید', [
+            `👤 نام: ${userData.full_name}`,
+            `📱 موبایل: ${phone}`,
+            `🎓 پایه/رشته: ${userData.grade} - ${userData.major}`,
+            `🏫 مدرسه: ${userData.school_name}`,
+            `🎁 کد معرف واردشده: ${userData.invited_by || 'ندارد'}`,
+            `🔑 کد معرف صادرشده: ${userData.referral_code}`,
+            '⏳ وضعیت: در انتظار تایید مدیریت'
+        ]);
         goToAuthStep('registerSuccessCard', 'ثبت‌نام تکمیل شد', 'از این صفحه اسکرین‌شات بگیرید');
     } catch (e) {
         document.getElementById('mainLoader').style.display = 'none';
@@ -665,8 +685,7 @@ function renderGatewayActive(pansion) {
 
     if (btnVip) btnVip.style.display = (isVip && isExclusive) ? 'block' : 'none';
     if (btnCip) btnCip.style.display = isCip ? 'block' : 'none';
-    if (btnStu) btnStu.style.display = (pType === 'student_plan') ? 'block' : 'none';
-
+    if (btnStu) btnStu.style.display = 'none';
     loadMyPrivateInvites();
 }
 
@@ -679,7 +698,7 @@ function toggleMonthlyDrawer(drawerId) {
         target.classList.add('active');
         if (drawerId === 'vipAbsenceDrawer') loadMyReleasedSlots();
         if (drawerId === 'cipInviteDrawer') loadMyCipInvites();
-        if (drawerId === 'studentPlanDrawer') loadStudentPlanDays();
+        // if (drawerId === 'studentPlanDrawer') loadStudentPlanDays();
         setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
     }
 }
