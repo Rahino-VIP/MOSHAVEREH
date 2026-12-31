@@ -1,4 +1,7 @@
-window.onload = async function() {
+// ==========================================
+// 🚀 نقطه شروع برنامه
+// ==========================================
+window.onload = async function () {
     const userPhone = localStorage.getItem('rahino_user_phone');
     if (!userPhone) {
         setLoading(false);
