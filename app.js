@@ -868,12 +868,12 @@ async function executeCipUpgradeRpc(transferId, amount, receiptBase64, targetDat
 
 async function acceptPrivateInvite(slotId, price, targetDate) {
     const wBal = Number(currentUser.wallet_balance || 0);
-    let payable = price;
-    if (wBal < 0) payable = price + Math.abs(wBal);
-    else if (wBal > 0) payable = Math.max(0, price - wBal);
+    const buffetDebt = wBal < 0 ? Math.abs(wBal) : 0;
+    const walletCreditUsed = wBal > 0 ? Math.min(wBal, price) : 0;
+    const payable = Math.max(0, price + buffetDebt - walletCreditUsed);
 
     if (payable > 0) {
-        pendingPrivateInvite = { slotId, price, payable, targetDate };
+        pendingPrivateInvite = { slotId, price, payable, buffetDebt, walletCreditUsed, targetDate };
         privateInviteReceiptBase64 = "";
         document.getElementById('cipPayAmountTxt').innerText = `${payable.toLocaleString()} تومان`;
         document.getElementById('cipPayUploadText').innerText = 'آپلود تصویر فیش واریزی';
@@ -883,21 +883,21 @@ async function acceptPrivateInvite(slotId, price, targetDate) {
         return;
     }
 
-    await finalizePrivateInviteBooking(slotId, price, "");
+    await finalizePrivateInviteBooking(slotId, price, 0, buffetDebt, walletCreditUsed, "");
 }
 
 async function confirmPrivateInviteWithReceipt() {
     if (!pendingPrivateInvite || !privateInviteReceiptBase64) return;
-    const { slotId, price } = pendingPrivateInvite;
+    const { slotId, price, payable, buffetDebt, walletCreditUsed } = pendingPrivateInvite;
     const receipt = privateInviteReceiptBase64;
     pendingPrivateInvite = null;
     privateInviteReceiptBase64 = "";
     document.getElementById('btnConfirmCipPay').onclick = confirmCipUpgradeWithReceipt;
     document.getElementById('cipUpgradePayModal').style.display = 'none';
-    await finalizePrivateInviteBooking(slotId, price, receipt);
+    await finalizePrivateInviteBooking(slotId, price, payable, buffetDebt, walletCreditUsed, receipt);
 }
 
-async function finalizePrivateInviteBooking(slotId, price, receiptBase64) {
+async function finalizePrivateInviteBooking(slotId, price, payable, buffetDebt, walletCreditUsed, receiptBase64) {
     document.getElementById('mainLoader').style.display = 'flex';
     const { data, error } = await supabaseClient.from('pan_released_slots')
         .update({ status: 'booked', booked_by_phone: currentUser.phone_number, booked_price: price })
@@ -918,12 +918,21 @@ async function finalizePrivateInviteBooking(slotId, price, receiptBase64) {
         currentUser.wallet_balance = newBal;
     }
 
+    let breakdown = `🎟️ رزرو دعوت اختصاصی\n👤 کاربر: ${currentUser.full_name}\n📅 تاریخ: ${(data[0].target_date || '').replace(/-/g, '/')}\n💵 مبلغ پایه رزرو: ${Number(price).toLocaleString()} تومان`;
+    if (buffetDebt > 0) {
+        breakdown += `\n🍽️ بدهی بوفه (تسویه اجباری): +${Number(buffetDebt).toLocaleString()} تومان`;
+    }
+    if (walletCreditUsed > 0) {
+        breakdown += `\n💳 کسر از اعتبار کیف پول: -${Number(walletCreditUsed).toLocaleString()} تومان`;
+    }
+    breakdown += `\n💰 جمع واریزی/قابل پرداخت: ${Number(payable).toLocaleString()} تومان`;
+
     const gasUrl = "https://script.google.com/macros/s/AKfycbz2CXGMkNTKY8Pn--zI4R2l-we9f6jjaCXxYpljlO5trI4IcFxcO46bYm_ogPOHVAm5/exec";
     fetch(gasUrl, {
         method: 'POST',
         mode: 'no-cors',
         body: JSON.stringify({
-            text: `🎟️ رزرو دعوت اختصاصی\n👤 کاربر: ${currentUser.full_name}\n📅 تاریخ: ${(data[0].target_date || '').replace(/-/g, '/')}\n💰 مبلغ: ${price.toLocaleString()} تومان`,
+            text: breakdown,
             image_base64: receiptBase64 || ""
         })
     }).catch(() => {});
@@ -1132,34 +1141,47 @@ async function loadVipMembersForCip() {
     const sel = document.getElementById('cipVipMemberSelect');
     if (!sel) return;
 
-    const { data: subs, error } = await supabaseClient
-        .from('pan_monthly_subs')
-        .select('phone_number, plan_type')
-        .eq('status', 'active')
-        .in('plan_type', ['vip', 'vip_shared', 'vip_exclusive']);
+    let rows = [];
+    const { data: rpcData, error: rpcErr } = await supabaseClient.rpc('get_active_vip_members_for_cip');
 
-    if (error) {
-        console.error('loadVipMembersForCip error:', error);
-        sel.innerHTML = '<option value="">خطا در دریافت لیست VIP</option>';
-        return;
+    if (!rpcErr && Array.isArray(rpcData)) {
+        rows = rpcData;
+    } else {
+        const { data: subs, error } = await supabaseClient
+            .from('pan_monthly_subs')
+            .select('phone_number, plan_type')
+            .eq('status', 'active')
+            .in('plan_type', ['vip', 'vip_shared', 'vip_exclusive']);
+
+        if (error) {
+            console.error('loadVipMembersForCip error:', error);
+            sel.innerHTML = '<option value="">خطا در دریافت لیست VIP</option>';
+            return;
+        }
+
+        const phones = [...new Set((subs || []).map(s => s.phone_number).filter(p => p && p !== currentUser.phone_number))];
+        if (phones.length > 0) {
+            const { data: users } = await supabaseClient
+                .from('users')
+                .select('phone_number, full_name')
+                .in('phone_number', phones);
+            const nameMap = {};
+            (users || []).forEach(u => { nameMap[u.phone_number] = u.full_name || 'عضو VIP'; });
+            rows = phones.map(p => ({ phone_number: p, full_name: nameMap[p] || 'عضو VIP' }));
+        }
     }
 
-    const phones = [...new Set((subs || []).map(s => s.phone_number).filter(p => p && p !== currentUser.phone_number))];
-    if (phones.length === 0) {
+    cipGuestNameMap = {};
+    const filtered = rows.filter(r => r.phone_number && r.phone_number !== currentUser.phone_number);
+    filtered.forEach(r => { cipGuestNameMap[r.phone_number] = r.full_name || 'عضو VIP'; });
+
+    if (filtered.length === 0) {
         sel.innerHTML = '<option value="">عضو VIP فعالی یافت نشد</option>';
         return;
     }
 
-    const { data: users } = await supabaseClient
-        .from('users')
-        .select('phone_number, full_name')
-        .in('phone_number', phones);
-
-    cipGuestNameMap = {};
-    (users || []).forEach(u => { cipGuestNameMap[u.phone_number] = u.full_name || 'عضو VIP'; });
-
-    sel.innerHTML = '<option value="">انتخاب عضو VIP...</option>' + phones.map(p =>
-        `<option value="${p}">${cipGuestNameMap[p] || 'عضو VIP'}</option>`
+    sel.innerHTML = '<option value="">انتخاب عضو VIP...</option>' + filtered.map(r =>
+        `<option value="${r.phone_number}">${cipGuestNameMap[r.phone_number]}</option>`
     ).join('');
 }
 
