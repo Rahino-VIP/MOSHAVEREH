@@ -131,6 +131,13 @@
         .inst-edit-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; width: 100%; background: rgba(27,38,36,0.5); padding: 8px 10px; border-radius: 8px; }
         .inst-edit-row .cap-input { margin: 0; flex: 1; min-width: 110px; }
 
+        /* Release Search & Mobile Styling */
+        .rel-search-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .rel-search-row .cap-input { margin: 0; }
+        .rel-search-query { flex: 1 1 200px; min-width: 0; text-align: right; }
+        .rel-search-phone { flex: 0 0 175px; min-width: 140px; direction: ltr; }
+        .rel-search-results { max-height: 170px; margin-top: 8px; }
+
         /* Toast & Custom Modal */
         .toast-container { position: fixed; bottom: 20px; left: 20px; right: 20px; pointer-events: none; z-index: 9999; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
         .toast { pointer-events: auto; background: var(--surface-light); border-right: 4px solid var(--primary); color: var(--text-main); padding: 13px 18px; border-radius: 10px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); font-size: 13px; font-weight: bold; display: flex; align-items: center; gap: 10px; max-width: 100%; animation: fadeIn 0.25s ease-out; }
@@ -162,19 +169,12 @@
             .card { flex-direction: column; align-items: flex-start; gap: 15px; }
             .card > div:last-child { width: 100%; display: flex; gap: 10px; flex-wrap: wrap; }
             .card .btn { flex: 1; justify-content: center; }
-
-            .rel-search-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.rel-search-row .cap-input { margin: 0; }
-.rel-search-query { flex: 1 1 200px; min-width: 0; text-align: right; }
-.rel-search-phone { flex: 0 0 175px; min-width: 140px; direction: ltr; }
-.rel-search-results { max-height: 170px; margin-top: 8px; }
-@media (max-width: 640px) {
-    .rel-search-phone { flex: 1 1 100%; }
-    .rel-search-results { max-height: 140px; }
-}
+        }
+        @media (max-width: 640px) {
+            .rel-search-phone { flex: 1 1 100%; }
+            .rel-search-results { max-height: 140px; }
         }
     </style>
-</head>
 <body>
 
     <!-- Mobile Overlay -->
@@ -210,7 +210,7 @@
             <div style="width: 24px;"></div>
         </div>
 
-        <!-- نوار منوی بالا (بدون دکمه اضافی؛ ورود به پنل دانش‌آموز از لیست کاربران یا ماهانه) -->
+        <!-- نوار منوی بالا -->
         <div class="top-nav">
             <button class="tab-btn active" id="btnTabPending" onclick="switchTab('tab-users', this)">📝 در انتظار تایید</button>
             <button class="tab-btn" id="btnTabReceipts" onclick="switchTab('tab-receipts', this)">🧾 تاریخچه رزروها</button>
@@ -225,9 +225,7 @@
 
         <div class="tab-container">
 
-            <!-- ============================================== -->
-            <!-- ⚡ صفحه مدیریت و ثبت دستی دانش‌آموز (باز شونده از لیست کاربران یا ماهانه) -->
-            <!-- ============================================== -->
+            <!-- پنل عملیات دانش‌آموز -->
             <div id="tab-admin-booking" class="tab-content">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
                     <div>
@@ -241,16 +239,13 @@
                 </div>
 
                 <div class="op-grid">
-                    <!-- ستون راست: جستجو و کارت اطلاعات دانش‌آموز -->
                     <div class="op-panel">
                         <label style="font-size: 13px; font-weight: bold; color: var(--primary); display: block; margin-bottom: 8px;">دانش‌آموز انتخاب‌شده / تغییر سریع</label>
                         <input type="text" id="opUserSearchInput" class="cap-input" style="text-align: right; margin-bottom: 6px;" placeholder="جستجوی نام یا موبایل دیگر..." oninput="filterOperatorUsers()">
-                        
                         <div class="user-search-results" id="opUserSearchResults">
                             <div style="padding: 15px; text-align: center; color: var(--text-muted); font-size: 12px;">در حال بارگذاری کاربران...</div>
                         </div>
 
-                        <!-- خلاصه وضعیت دانش‌آموز انتخاب شده -->
                         <div id="opSelectedUserCard" style="display: none; margin-top: 18px; padding-top: 18px; border-top: 1px dashed var(--border-color);">
                             <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
                                 <strong id="opUserName" style="font-size: 16px; color: var(--text-main);">---</strong>
@@ -264,19 +259,17 @@
                                 <div>📦 اشتراک ماهانه: <strong id="opUserSubStatus" style="color: var(--primary);">---</strong></div>
                             </div>
 
-                            <!-- ابزار سریع کیف پول -->
                             <div style="margin-top: 14px; background: rgba(99, 152, 137, 0.08); border: 1px solid var(--border-color); padding: 12px; border-radius: 10px;">
                                 <div style="font-size: 12px; font-weight: bold; color: var(--primary); margin-bottom: 8px;">💰 تغییر دستی موجودی کیف پول</div>
                                 <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                                     <input type="number" id="opWalletDeltaInput" class="cap-input" style="margin: 0; flex: 1; min-width: 110px; font-size: 13px;" placeholder="مبلغ (تومان)" step="10000">
-                                    <button class="action-btn btn-approve-sm" onclick="adjustUserWallet(1)" title="افزایش موجودی">➕ شارژ</button>
-                                    <button class="action-btn btn-block-sm" onclick="adjustUserWallet(-1)" title="کسر موجودی">➖ کسر</button>
+                                    <button class="action-btn btn-approve-sm" onclick="adjustUserWallet(1)">➕ شارژ</button>
+                                    <button class="action-btn btn-block-sm" onclick="adjustUserWallet(-1)">➖ کسر</button>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- ستون چپ: پنل عملیات‌ها -->
                     <div class="op-panel" id="opActionWorkspace">
                         <div id="opNoUserPlaceholder" style="text-align: center; padding: 50px 15px; color: var(--text-muted);">
                             <div style="font-size: 42px; margin-bottom: 12px;">👈</div>
@@ -285,14 +278,12 @@
                         </div>
 
                         <div id="opActiveWorkspace" style="display: none;">
-                            <!-- ساب‌تب‌های عملیات -->
                             <div class="sub-tabs">
                                 <button class="sub-tab-btn active" id="subBtnDaily" onclick="switchOpSubTab('op-sub-daily', this)">📅 ۱. رزرو روزانه</button>
                                 <button class="sub-tab-btn" id="subBtnMonthly" onclick="switchOpSubTab('op-sub-monthly', this)">💎 ۲. ثبت‌نام یا تمدید ماهانه</button>
                                 <button class="sub-tab-btn" id="subBtnInstallments" onclick="switchOpSubTab('op-sub-installments', this)">🧾 ۳. پرداخت و مدیریت اقساط <span id="opInstCountBadge" class="badge badge-pending" style="margin-right:4px; display:none;">0</span></button>
                             </div>
 
-                            <!-- ==================== بخش ۱: رزرو روزانه ==================== -->
                             <div id="op-sub-daily" class="op-sub-section">
                                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
                                     <div>
@@ -308,22 +299,10 @@
                                 <div class="admin-cal-grid" id="adminDailyCalGrid"></div>
 
                                 <div class="finance-box">
-                                    <div class="finance-row">
-                                        <span>روزهای رزرو شده قبلی در این بازه ۱۴ روزه:</span>
-                                        <strong id="opDailyPastCount">۰ روز</strong>
-                                    </div>
-                                    <div class="finance-row">
-                                        <span>روزهای جدید انتخاب شده:</span>
-                                        <strong id="opDailyNewCount" style="color: var(--primary);">۰ روز</strong>
-                                    </div>
-                                    <div class="finance-row">
-                                        <span>نرخ پلکانی هر روز (طبق سیستم اپ):</span>
-                                        <strong id="opDailyRateTxt">۰ هزار تومان</strong>
-                                    </div>
-                                    <div class="finance-row" id="opDailyDiscountNoticeRow" style="display:none;">
-                                        <span>تخفیف‌های سیستمی (اولین رزرو / معرف):</span>
-                                        <strong id="opDailyAutoDiscTxt" style="color: var(--success);">---</strong>
-                                    </div>
+                                    <div class="finance-row"><span>روزهای رزرو شده قبلی در این بازه ۱۴ روزه:</span><strong id="opDailyPastCount">۰ روز</strong></div>
+                                    <div class="finance-row"><span>روزهای جدید انتخاب شده:</span><strong id="opDailyNewCount" style="color: var(--primary);">۰ روز</strong></div>
+                                    <div class="finance-row"><span>نرخ پلکانی هر روز (طبق سیستم اپ):</span><strong id="opDailyRateTxt">۰ هزار تومان</strong></div>
+                                    <div class="finance-row" id="opDailyDiscountNoticeRow" style="display:none;"><span>تخفیف‌های سیستمی (اولین رزرو / معرف):</span><strong id="opDailyAutoDiscTxt" style="color: var(--success);">---</strong></div>
                                     <div class="finance-row" style="padding-top: 10px; border-top: 1px solid var(--border-color);">
                                         <span>کد تخفیف یا تخفیف دستی ادمین (تومان):</span>
                                         <div class="finance-controls">
@@ -344,37 +323,29 @@
                                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-top: 15px;">
                                     <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
                                         <span style="font-size: 13px; font-weight: bold;">روش تسویه:</span>
-                                        <label style="font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
-                                            <input type="radio" name="opDailyPayMethod" value="card" checked> کارت به کارت / نقدی (دریافت شده)
-                                        </label>
-                                        <label style="font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
-                                            <input type="radio" name="opDailyPayMethod" value="wallet"> کسر از کیف پول دانش‌آموز
-                                        </label>
+                                        <label style="font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 5px;"><input type="radio" name="opDailyPayMethod" value="card" checked> کارت به کارت / نقدی</label>
+                                        <label style="font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 5px;"><input type="radio" name="opDailyPayMethod" value="wallet"> کسر از کیف پول</label>
                                     </div>
                                     <button class="btn btn-green" id="btnSubmitAdminDaily" onclick="submitAdminDailyBooking()">✅ ثبت نهایی رزرو روزانه</button>
                                 </div>
 
-                                <!-- لیست رزروهای قبلی روزانه همین کاربر -->
                                 <div style="margin-top: 25px; padding-top: 15px; border-top: 1px solid var(--border-color);">
                                     <h5 style="color: var(--text-muted); font-size: 13px; margin-bottom: 10px;">📜 تاریخچه رزروهای روزانه این دانش‌آموز:</h5>
                                     <div id="opUserDailyHistory" style="font-size: 12px; color: var(--text-muted);">---</div>
                                 </div>
                             </div>
 
-                            <!-- ==================== بخش ۲: ثبت‌نام یا تمدید ماهانه ==================== -->
                             <div id="op-sub-monthly" class="op-sub-section" style="display: none;">
-                                <!-- بنر وضعیت قرارداد فعلی -->
                                 <div id="opMonCurrentSubBanner" style="background: rgba(99, 152, 137, 0.12); border: 1px solid var(--primary); border-radius: 12px; padding: 14px; margin-bottom: 18px; display: none;">
                                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                                         <div>
                                             <div style="font-size: 13px; font-weight: bold; color: var(--primary);">📌 این دانش‌آموز در حال حاضر اشتراک ماهانه فعال دارد</div>
                                             <div id="opMonCurrentSubDetails" style="font-size: 12px; color: var(--text-main); margin-top: 4px;">---</div>
                                         </div>
-                                        <button class="btn btn-amber" onclick="setAdminMonMode('renew')">🔄 تنظیم خودکار روی «تمدید قرارداد (روزِ بعد از انقضا)»</button>
+                                        <button class="btn btn-amber" onclick="setAdminMonMode('renew')">🔄 تنظیم خودکار روی «تمدید قرارداد»</button>
                                     </div>
                                 </div>
 
-                                <!-- نوع عملیات: ثبت‌نام جدید یا تمدید -->
                                 <div style="margin-bottom: 15px;">
                                     <label style="font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 6px;">نوع قرارداد:</label>
                                     <div class="seg-group">
@@ -383,18 +354,17 @@
                                     </div>
                                 </div>
 
-                                <!-- انتخاب طرح و تاریخ شروع -->
                                 <div class="form-grid-auto">
                                     <div>
-                                        <label style="font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 6px;">انتخاب طرح پانسیون (متناسب با پایه دانش‌آموز):</label>
+                                        <label style="font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 6px;">انتخاب طرح پانسیون:</label>
                                         <select id="opMonPlanSelect" class="cap-input" style="margin: 0; text-align: right;" onchange="onAdminMonPlanChange()"></select>
                                     </div>
                                     <div>
-                                        <label style="font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 6px;">قیمت پایه هر ماه (تومان - قابل ویرایش):</label>
+                                        <label style="font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 6px;">قیمت پایه هر ماه (تومان):</label>
                                         <input type="number" id="opMonBasePriceInput" class="cap-input" style="margin: 0;" step="50000" oninput="calculateAdminMonthly()">
                                     </div>
                                     <div>
-                                        <label style="font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 6px;">تاریخ شروع قرارداد (شمسی YYYY-MM-DD):</label>
+                                        <label style="font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 6px;">تاریخ شروع قرارداد (شمسی):</label>
                                         <input type="text" id="opMonStartDateInput" class="cap-input" style="margin: 0; direction: ltr;" placeholder="1405-08-18" oninput="calculateAdminMonthly()">
                                         <div style="display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap;">
                                             <button class="action-btn btn-primary-sm" onclick="setQuickMonStart(0)">امروز</button>
@@ -405,7 +375,6 @@
                                     </div>
                                 </div>
 
-                                <!-- مدت قرارداد و نحوه پرداخت (نقد یا اقساطی) -->
                                 <div class="form-grid-auto">
                                     <div>
                                         <label style="font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 6px;">مدت قرارداد:</label>
@@ -419,26 +388,16 @@
                                     <div>
                                         <label style="font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 6px;">شرایط پرداخت:</label>
                                         <div class="seg-group" style="margin: 0;">
-                                            <div class="seg-btn active" id="opPlanCash" onclick="setAdminMonPayPlan('cash')">💵 نقد (تسویه کامل)</div>
-                                            <div class="seg-btn" id="opPlanInst" onclick="setAdminMonPayPlan('monthly')">📑 اقساطی (پیش‌پرداخت + قسط)</div>
+                                            <div class="seg-btn active" id="opPlanCash" onclick="setAdminMonPayPlan('cash')">💵 نقد</div>
+                                            <div class="seg-btn" id="opPlanInst" onclick="setAdminMonPayPlan('monthly')">📑 اقساطی</div>
                                         </div>
                                     </div>
                                 </div>
 
-                                <!-- خلاصه مالی و اقساط ماهانه -->
                                 <div class="finance-box">
-                                    <div class="finance-row">
-                                        <span>بازه زمانی قرارداد:</span>
-                                        <strong id="opMonDateRangeTxt" style="color: var(--primary); direction: ltr;">---</strong>
-                                    </div>
-                                    <div class="finance-row">
-                                        <span>مبلغ پایه کل دوره:</span>
-                                        <strong id="opMonTotalBaseTxt">۰ تومان</strong>
-                                    </div>
-                                    <div class="finance-row">
-                                        <span>تخفیف دوره / معرف:</span>
-                                        <strong id="opMonAutoDiscTxt" style="color: var(--success);">۰ تومان</strong>
-                                    </div>
+                                    <div class="finance-row"><span>بازه زمانی قرارداد:</span><strong id="opMonDateRangeTxt" style="color: var(--primary); direction: ltr;">---</strong></div>
+                                    <div class="finance-row"><span>مبلغ پایه کل دوره:</span><strong id="opMonTotalBaseTxt">۰ تومان</strong></div>
+                                    <div class="finance-row"><span>تخفیف دوره / معرف:</span><strong id="opMonAutoDiscTxt" style="color: var(--success);">۰ تومان</strong></div>
                                     <div class="finance-row" style="padding-top: 8px; border-top: 1px solid var(--border-color);">
                                         <span>کد تخفیف یا تخفیف دستی ادمین:</span>
                                         <div class="finance-controls">
@@ -448,92 +407,56 @@
                                         </div>
                                     </div>
                                     <div class="finance-row" style="padding-top: 10px; border-top: 1px dashed var(--border-color);">
-                                        <span style="color: var(--text-main); font-weight: bold;">مبلغ نهایی کل قرارداد (قابل ویرایش):</span>
-                                        <div class="finance-controls">
-                                            <input type="number" id="opMonFinalPriceInput" class="cap-input" style="font-size: 14px; color: var(--text-main);" oninput="recalcAdminInstallmentsFromFinal()">
-                                        </div>
+                                        <span style="color: var(--text-main); font-weight: bold;">مبلغ نهایی کل قرارداد:</span>
+                                        <div class="finance-controls"><input type="number" id="opMonFinalPriceInput" class="cap-input" style="font-size: 14px;" oninput="recalcAdminInstallmentsFromFinal()"></div>
                                     </div>
                                     <div class="finance-row">
-                                        <span style="color: var(--success); font-weight: bold;">پیش‌پرداخت / دریافتی فعلی (تومان):</span>
-                                        <div class="finance-controls">
-                                            <input type="number" id="opMonUpfrontInput" class="cap-input" style="font-size: 15px; color: var(--success); border-color: var(--success);" oninput="recalcAdminInstallmentsFromUpfront()">
-                                        </div>
+                                        <span style="color: var(--success); font-weight: bold;">پیش‌پرداخت / دریافتی فعلی:</span>
+                                        <div class="finance-controls"><input type="number" id="opMonUpfrontInput" class="cap-input" style="font-size: 15px; color: var(--success); border-color: var(--success);" oninput="recalcAdminInstallmentsFromUpfront()"></div>
                                     </div>
-
-                                    <!-- لیست اقساط تولید شده -->
                                     <div id="opMonInstallmentsBox" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-color); display: none;">
-                                        <div style="font-size: 12px; font-weight: bold; color: var(--warning); margin-bottom: 8px;">📅 جدول اقساطِ این قرارداد (قابل ویرایش):</div>
+                                        <div style="font-size: 12px; font-weight: bold; color: var(--warning); margin-bottom: 8px;">📅 جدول اقساطِ این قرارداد:</div>
                                         <div id="opMonInstRowsContainer"></div>
                                     </div>
                                 </div>
 
                                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-top: 15px;">
                                     <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
-                                        <span style="font-size: 13px; font-weight: bold;">روش دریافت پیش‌پرداخت:</span>
-                                        <label style="font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
-                                            <input type="radio" name="opMonPaySource" value="card" checked> کارت به کارت / نقد (دریافت شده)
-                                        </label>
-                                        <label style="font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
-                                            <input type="radio" name="opMonPaySource" value="wallet"> کسر از کیف پول دانش‌آموز
-                                        </label>
-                                        <label style="font-size: 12px; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 5px;">
-                                            <input type="checkbox" id="opMonDecreaseCap" checked> کسر ۱ نفر از ظرفیت طرح (در ثبت‌نام جدید)
-                                        </label>
+                                        <label style="font-size: 13px; cursor: pointer;"><input type="radio" name="opMonPaySource" value="card" checked> کارت به کارت / نقد</label>
+                                        <label style="font-size: 13px; cursor: pointer;"><input type="radio" name="opMonPaySource" value="wallet"> کسر از کیف پول</label>
+                                        <label style="font-size: 12px; color: var(--text-muted); cursor: pointer;"><input type="checkbox" id="opMonDecreaseCap" checked> کسر ۱ نفر از ظرفیت</label>
                                     </div>
                                     <button class="btn btn-green" onclick="submitAdminMonthlyBooking()">✅ ثبت نهایی قرارداد ماهانه</button>
                                 </div>
                             </div>
 
-                            <!-- ==================== بخش ۳: پرداخت و مدیریت اقساط ==================== -->
                             <div id="op-sub-installments" class="op-sub-section" style="display: none;">
-                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
-                                    <div>
-                                        <h4 style="color: var(--primary); font-size: 15px;">اقساط ثبت‌شده برای این دانش‌آموز</h4>
-                                        <div style="font-size: 12px; color: var(--text-muted);">می‌توانید هر قسط را با یک کلیک به صورت «پرداخت شده با کارت به کارت» یا «کسر از کیف پول» تسویه کنید.</div>
-                                    </div>
-                                </div>
-
                                 <div class="table-responsive" style="margin-bottom: 20px;">
                                     <table class="data-table" style="min-width: 560px;">
-                                        <thead>
-                                            <tr>
-                                                <th>شماره قسط</th>
-                                                <th>تاریخ سررسید</th>
-                                                <th>مبلغ (تومان)</th>
-                                                <th>وضعیت</th>
-                                                <th>تسویه / عملیات سریع ادمین</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody id="opUserInstallmentsList">
-                                            <tr><td colspan="5" style="text-align: center;">در حال بارگذاری...</td></tr>
-                                        </tbody>
+                                        <thead><tr><th>شماره قسط</th><th>تاریخ سررسید</th><th>مبلغ (تومان)</th><th>وضعیت</th><th>تسویه / عملیات سریع ادمین</th></tr></thead>
+                                        <tbody id="opUserInstallmentsList"><tr><td colspan="5" style="text-align: center;">در حال بارگذاری...</td></tr></tbody>
                                     </table>
                                 </div>
-
-                                <!-- افزودن قسط دستی جدید -->
                                 <div style="background: rgba(245, 158, 11, 0.08); border: 1px dashed var(--warning); border-radius: 12px; padding: 15px;">
-                                    <div style="font-size: 13px; font-weight: bold; color: var(--warning); margin-bottom: 10px;">➕ تعریف قسط دستی جدید برای این دانش‌آموز</div>
+                                    <div style="font-size: 13px; font-weight: bold; color: var(--warning); margin-bottom: 10px;">➕ تعریف قسط دستی جدید</div>
                                     <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
-                                        <input type="number" id="newManualInstNum" class="cap-input" placeholder="شماره قسط (مثلا 1)" style="flex: 1; min-width: 110px; margin: 0;" value="1">
-                                        <input type="text" id="newManualInstDate" class="cap-input" placeholder="سررسید (1405-09-01)" style="flex: 1; min-width: 130px; margin: 0; direction: ltr;">
-                                        <input type="number" id="newManualInstAmount" class="cap-input" placeholder="مبلغ (تومان)" style="flex: 1; min-width: 140px; margin: 0;" step="50000">
+                                        <input type="number" id="newManualInstNum" class="cap-input" placeholder="شماره قسط" style="flex: 1; min-width: 110px; margin: 0;" value="1">
+                                        <input type="text" id="newManualInstDate" class="cap-input" placeholder="سررسید" style="flex: 1; min-width: 130px; margin: 0; direction: ltr;">
+                                        <input type="number" id="newManualInstAmount" class="cap-input" placeholder="مبلغ" style="flex: 1; min-width: 140px; margin: 0;" step="50000">
                                         <button class="btn btn-amber" onclick="createManualInstallmentForUser()">➕ ثبت قسط جدید</button>
                                     </div>
                                 </div>
                             </div>
-
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- تب کاربران در انتظار -->
             <div id="tab-users" class="tab-content active">
                 <h3 style="margin-bottom: 20px; color: var(--primary); font-size: 18px;">کاربران در انتظار تایید عضویت</h3>
                 <div id="pendingUsersList"><div style="color:var(--text-muted); text-align:center; padding: 20px;">در حال دریافت اطلاعات...</div></div>
             </div>
 
-            <!-- تب مدیریت ظرفیت -->
             <div id="tab-capacity" class="tab-content">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px;">
                     <h3 style="color: var(--primary); font-size: 18px;">ظرفیتِ باقی‌مانده‌ی ۱۴ روز آینده</h3>
@@ -542,16 +465,13 @@
                 <div class="capacity-grid" id="capacityGrid"><div style="color:var(--text-muted); text-align:center; grid-column: 1/-1;">در حال دریافت اطلاعات...</div></div>
             </div>
             
-            <!-- تب تاریخچه رزروها -->
             <div id="tab-receipts" class="tab-content">
                 <h3 style="margin-bottom: 20px; color: var(--primary); font-size: 18px;">آخرین رزروهای ثبت شده</h3>
                 <div id="reservationsList"><div style="color:var(--text-muted); text-align:center; padding: 20px;">در حال دریافت اطلاعات...</div></div>
             </div>
 
-            <!-- تب تمام کاربران -->
             <div id="tab-all-users" class="tab-content">
                 <h3 style="margin-bottom: 20px; color: var(--primary); font-size: 18px;">لیست و مشخصات کامل کاربران ثبت‌نامی</h3>
-                
                 <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
                     <input type="text" id="searchInput" placeholder="جستجوی نام یا موبایل..." class="cap-input" style="width: auto; flex: 1; min-width: 180px; margin: 0; text-align: right;" onkeyup="renderAllUsers()">
                     <select id="gradeFilter" class="cap-input" style="width: auto; min-width: 130px; margin: 0;" onchange="renderAllUsers()">
@@ -570,33 +490,16 @@
                         <option value="blocked">مسدود</option>
                     </select>
                 </div>
-
                 <div class="table-responsive">
                     <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>نام و نام خانوادگی</th>
-                                <th>شماره موبایل</th>
-                                <th>پایه تحصیلی</th>
-                                <th>رشته</th>
-                                <th>مدرسه / دانشگاه</th>
-                                <th>کیف پول</th>
-                                <th>وضعیت</th>
-                                <th>عملیات سریع / وضعیت</th>
-                            </tr>
-                        </thead>
-                        <tbody id="allUsersList">
-                            <tr><td colspan="8" style="text-align:center; color:var(--text-muted);">در حال دریافت اطلاعات...</td></tr>
-                        </tbody>
+                        <thead><tr><th>نام و نام خانوادگی</th><th>شماره موبایل</th><th>پایه تحصیلی</th><th>رشته</th><th>مدرسه / دانشگاه</th><th>کیف پول</th><th>وضعیت</th><th>عملیات سریع / وضعیت</th></tr></thead>
+                        <tbody id="allUsersList"><tr><td colspan="8" style="text-align:center; color:var(--text-muted);">در حال دریافت اطلاعات...</td></tr></tbody>
                     </table>
                 </div>
             </div>
 
-            <!-- تب ماهانه و اقساط -->
             <div id="tab-monthly" class="tab-content">
                 <h3 style="margin-bottom: 20px; color: var(--primary); font-size: 18px;">مانیتورینگ قراردادها و اقساط ماهانه</h3>
-                <div style="font-size:12px; color:var(--text-muted); margin-bottom: 20px;">این لیست بر اساس نزدیک‌ترین تاریخ انقضا و سررسید مرتب شده است. می‌توانید مستقیماً از همین جدول قسط دانش‌آموز را تسویه کنید یا قراردادش را تمدید نمایید.</div>
-                
                 <h4 style="margin-top:20px; margin-bottom: 10px; color: var(--warning);">⏳ اقساط در پیش‌رو یا گذشته</h4>
                 <div class="table-responsive" style="margin-bottom: 30px;">
                     <table class="data-table">
@@ -604,7 +507,6 @@
                         <tbody id="installmentsAdminList"><tr><td colspan="6" style="text-align:center;">در حال دریافت...</td></tr></tbody>
                     </table>
                 </div>
-
                 <h4 style="margin-bottom: 10px; color: var(--success);">📅 قراردادهای فعال پانسیون</h4>
                 <div class="table-responsive">
                     <table class="data-table">
@@ -614,92 +516,116 @@
                 </div>
             </div>
 
-            <!-- تب مدیریت آزادسازی و دعوت‌های VIP / CIP -->
-<div id="tab-releases" class="tab-content">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:10px;">
-        <div>
-            <h3 style="color:var(--primary); font-size:18px;">🔄 مدیریت آزادسازی میز و دعوت‌های VIP / CIP</h3>
-            <p style="font-size:12px; color:var(--text-muted); margin-top:4px;">مشاهده روزهای آزادشده، رزروکننده‌ها و ثبت دستی میز برای رزرو از طرف اعضای ماهانه</p>
-        </div>
-        <button class="btn btn-blue" onclick="loadReleasesAdminPanel()">🔄 بروزرسانی لیست</button>
-    </div>
-
-    <!-- فرم ثبت دستی از طرف دانش‌آموز -->
-    <!-- فرم ثبت دستی از طرف دانش‌آموز -->
-    <!-- فرم ثبت دستی از طرف دانش‌آموز -->
-    <div class="op-panel" style="margin-bottom:22px;">
-        <h4 style="color:var(--warning); font-size:15px; margin-bottom:14px;">➕ گذاشتن میز / دعوت برای رزرو از طرف VIP یا CIP</h4>
-
-        <div class="form-grid-auto">
-            <div>
-                <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">انتخاب عضو فعال (فقط CIP یا VIP انعطاف‌پذیر):</label>
-                <select id="relOwnerSelect" class="cap-input" style="margin:0; text-align:right;" onchange="onReleaseOwnerChange()">
-                    <option value="">در حال بارگذاری...</option>
-                </select>
-            </div>
-
-            <!-- حالت‌های مخصوص VIP -->
-            <div id="relVipModeWrap">
-                <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">حالت آزادسازی VIP:</label>
-                <select id="relTypeSelect" class="cap-input" style="margin:0;" onchange="onReleaseTypeChange()">
-                    <option value="public">عمومی (برای رزرو روزانه)</option>
-                    <option value="private">اختصاصی (معرفی فرد از users)</option>
-                </select>
-            </div>
-
-            <!-- حالت‌های مخصوص CIP -->
-            <div id="relCipModeWrap" style="display:none;">
-                <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">نوع دعوت CIP:</label>
-                <select id="relCipInviteMode" class="cap-input" style="margin:0;" onchange="onReleaseCipModeChange()">
-                    <option value="external">معرفی مهمان بیرونی (جستجو در users)</option>
-                    <option value="vip_upgrade">ارتقای عضو ماهانه به اتاق CIP</option>
-                </select>
-            </div>
-
-            <!-- انتخاب عضو ماهانه برای ارتقای CIP -->
-            <div id="relCipMonthlyWrap" style="display:none;">
-                <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">انتخاب عضو ماهانه:</label>
-                <select id="relCipMonthlySelect" class="cap-input" style="margin:0; text-align:right;">
-                    <option value="">در حال بارگذاری...</option>
-                </select>
-            </div>
-
-            <!-- تسویه دعوت CIP -->
-            <div id="relCipBillingWrap" style="display:none;">
-                <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">نحوه تسویه CIP:</label>
-                <select id="relCipBillingMode" class="cap-input" style="margin:0;">
-                    <option value="charged">پولی / سهم‌دار</option>
-                    <option value="free_waived">رایگان / تخفیف ۵۰٪ صاحب CIP</option>
-                </select>
-            </div>
-
-            <!-- جستجو و انتخاب از users (برای VIP اختصاصی و CIP بیرونی) -->
-            <div id="relFriendPhoneWrap" style="display:none; grid-column: 1 / -1;">
-                <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">جستجو در کاربران (نام یا شماره) / شماره موبایل:</label>
-                <div class="rel-search-row">
-                    <input type="text" id="relUserSearchInput" class="cap-input rel-search-query" placeholder="مثلاً نام یا 0912..." oninput="renderRelUserSearchList()">
-                    <input type="tel" id="relFriendPhone" class="cap-input rel-search-phone" maxlength="11" placeholder="09123456789">
+            <!-- تب آزادسازی و دعوت‌های VIP / CIP -->
+            <div id="tab-releases" class="tab-content">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:10px;">
+                    <div>
+                        <h3 style="color:var(--primary); font-size:18px;">🔄 مدیریت آزادسازی میز و دعوت‌های VIP / CIP</h3>
+                        <p style="font-size:12px; color:var(--text-muted); margin-top:4px;">مشاهده روزهای آزادشده، رزروکننده‌ها و ثبت دستی میز برای رزرو از طرف اعضای ماهانه</p>
+                    </div>
+                    <button class="btn btn-blue" onclick="loadReleasesAdminPanel()">🔄 بروزرسانی لیست</button>
                 </div>
-                <div class="user-search-results rel-search-results" id="relUserSearchResults"></div>
+
+                <div class="op-panel" style="margin-bottom:22px;">
+                    <h4 style="color:var(--warning); font-size:15px; margin-bottom:14px;">➕ گذاشتن میز / دعوت برای رزرو از طرف VIP یا CIP</h4>
+                    <div class="form-grid-auto">
+                        <div>
+                            <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">انتخاب عضو فعال (فقط CIP یا VIP انعطاف‌پذیر):</label>
+                            <select id="relOwnerSelect" class="cap-input" style="margin:0; text-align:right;" onchange="onReleaseOwnerChange()">
+                                <option value="">در حال بارگذاری...</option>
+                            </select>
+                        </div>
+                        <div id="relVipModeWrap">
+                            <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">حالت آزادسازی VIP:</label>
+                            <select id="relTypeSelect" class="cap-input" style="margin:0;" onchange="onReleaseTypeChange()">
+                                <option value="public">عمومی (برای رزرو روزانه)</option>
+                                <option value="private">اختصاصی (معرفی فرد از users)</option>
+                            </select>
+                        </div>
+                        <div id="relCipModeWrap" style="display:none;">
+                            <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">نوع دعوت CIP:</label>
+                            <select id="relCipInviteMode" class="cap-input" style="margin:0;" onchange="onReleaseCipModeChange()">
+                                <option value="external">معرفی مهمان بیرونی (جستجو در users)</option>
+                                <option value="vip_upgrade">ارتقای عضو ماهانه به اتاق CIP</option>
+                            </select>
+                        </div>
+                        <div id="relCipMonthlyWrap" style="display:none;">
+                            <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">انتخاب عضو ماهانه:</label>
+                            <select id="relCipMonthlySelect" class="cap-input" style="margin:0; text-align:right;">
+                                <option value="">در حال بارگذاری...</option>
+                            </select>
+                        </div>
+                        <div id="relCipBillingWrap" style="display:none;">
+                            <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">نحوه تسویه CIP:</label>
+                            <select id="relCipBillingMode" class="cap-input" style="margin:0;">
+                                <option value="charged">پولی / سهم‌دار</option>
+                                <option value="free_waived">رایگان / تخفیف ۵۰٪ صاحب CIP</option>
+                            </select>
+                        </div>
+                        <div id="relFriendPhoneWrap" style="display:none; grid-column: 1 / -1;">
+                            <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">جستجو در کاربران (نام یا شماره) / شماره موبایل:</label>
+                            <div class="rel-search-row">
+                                <input type="text" id="relUserSearchInput" class="cap-input rel-search-query" placeholder="مثلاً نام یا 0912..." oninput="renderRelUserSearchList()">
+                                <input type="tel" id="relFriendPhone" class="cap-input rel-search-phone" maxlength="11" placeholder="09123456789">
+                            </div>
+                            <div class="user-search-results rel-search-results" id="relUserSearchResults"></div>
+                        </div>
+                        <div id="relCustomPriceWrap">
+                            <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">نرخ سفارشی (تومان - اختیاری):</label>
+                            <input type="number" id="relCustomPrice" class="cap-input" style="margin:0;" step="10000" placeholder="خالی = پیش‌فرض سیستم">
+                        </div>
+                    </div>
+
+                    <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">انتخاب روزهای ۱۴ روز آینده:</div>
+                    <div class="admin-cal-grid" id="adminReleaseCalGrid"></div>
+
+                    <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+                        <button class="btn btn-green" id="btnSubmitAdminRelease" onclick="submitAdminReleaseSlots()" style="width:100%; max-width:280px;">✅ ثبت میز / دعوت</button>
+                    </div>
+                </div>
+
+                <h4 style="margin-bottom:10px; color:var(--primary);">📋 لیست میزهای آزادشده (VIP و CIP)</h4>
+                <div class="table-responsive" style="margin-bottom:26px;">
+                    <table class="data-table">
+                        <thead><tr><th>صاحب میز</th><th>نوع طرح</th><th>تاریخ</th><th>حالت</th><th>مبلغ</th><th>وضعیت</th><th>رزروکننده</th><th>عملیات</th></tr></thead>
+                        <tbody id="releasedSlotsAdminList"><tr><td colspan="8" style="text-align:center;">در حال دریافت...</td></tr></tbody>
+                    </table>
+                </div>
+
+                <h4 style="margin-bottom:10px; color:var(--warning);">👑 دعوت‌ها و ارتقاهای CIP به VIP</h4>
+                <div class="table-responsive" style="margin-bottom:24px;">
+                    <table class="data-table">
+                        <thead><tr><th>صاحب CIP</th><th>مهمان VIP</th><th>تاریخ</th><th>نوع تسویه</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+                        <tbody id="cipTransfersAdminList"><tr><td colspan="6" style="text-align:center;">در حال دریافت...</td></tr></tbody>
+                    </table>
+                </div>
+
+                <div class="op-panel">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+                        <h4 style="color:var(--primary); font-size:15px;">📜 فیلتر و وضعیت درخواست‌های قبلی</h4>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <input type="text" id="relHistorySearch" class="cap-input" style="margin:0; width:200px; text-align:right;" placeholder="نام یا شماره..." oninput="renderReleaseHistorySummary()">
+                            <select id="relHistoryStatusFilter" class="cap-input" style="margin:0; width:160px;" onchange="renderReleaseHistorySummary()">
+                                <option value="">همه وضعیت‌ها</option>
+                                <option value="available">در انتظار رزرو</option>
+                                <option value="booked">رزرو شده</option>
+                                <option value="attended">تسویه شده</option>
+                                <option value="pending">منتظر تأیید CIP</option>
+                                <option value="accepted">تأیید شده CIP</option>
+                                <option value="rejected">رد شده</option>
+                                <option value="cancelled">لغو شده</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead><tr><th>منبع</th><th>صاحب میز</th><th>طرف مقابل / رزروکننده</th><th>تاریخ</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+                            <tbody id="relHistorySummaryList"><tr><td colspan="6" style="text-align:center;">در حال بارگذاری...</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
 
-            <!-- نرخ سفارشی فقط برای اسلات‌های آزادشده -->
-            <div id="relCustomPriceWrap">
-                <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">نرخ سفارشی (تومان - اختیاری):</label>
-                <input type="number" id="relCustomPrice" class="cap-input" style="margin:0;" step="10000" placeholder="خالی = پیش‌فرض سیستم">
-            </div>
-        </div>
-
-        <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">انتخاب روزهای ۱۴ روز آینده:</div>
-        <div class="admin-cal-grid" id="adminReleaseCalGrid"></div>
-
-        <div style="display:flex; justify-content:flex-end; margin-top:12px;">
-            <button class="btn btn-green" id="btnSubmitAdminRelease" onclick="submitAdminReleaseSlots()" style="width:100%; max-width:280px;">✅ ثبت میز / دعوت</button>
-        </div>
-    </div>
-</div>
-
-            <!-- تب کدهای تخفیف -->
             <div id="tab-promos" class="tab-content">
                 <h3 style="margin-bottom: 20px; color: var(--primary); font-size: 18px;">مدیریت کدهای تخفیف</h3>
                 <div class="card" style="flex-direction: row; flex-wrap: wrap; gap: 10px; background: rgba(99, 152, 137, 0.1);">
@@ -716,7 +642,6 @@
                     </select>
                     <input type="number" id="newPromoCap" class="cap-input" placeholder="ظرفیت" value="5" style="width:80px; margin:0;">
                     <input type="date" id="newPromoValidUntil" class="cap-input" title="تاریخ انقضا (میلادی - اختیاری)" style="flex:1; margin:0; min-width:120px;">
-                    
                     <button class="btn btn-blue" id="btnCreatePromo" onclick="createPromo()" style="white-space: nowrap;">➕ ساخت کد</button>
                 </div>
                 <div class="table-responsive" style="margin-top: 20px;">
@@ -727,7 +652,6 @@
                 </div>
             </div>
 
-            <!-- تب امور مالی (برداشت‌ها) -->
             <div id="tab-withdraws" class="tab-content">
                 <h3 style="margin-bottom: 20px; color: var(--primary); font-size: 18px;">درخواست‌های برداشت از کیف پول</h3>
                 <div class="table-responsive">
@@ -738,31 +662,18 @@
                 </div>
             </div>
 
-            <!-- تب درخواست‌های لغو قرارداد -->
             <div id="tab-cancellations" class="tab-content">
                 <h3 style="margin-bottom: 20px; color: var(--danger); font-size: 18px;">مدیریت درخواست‌های لغو قرارداد</h3>
                 <div class="table-responsive">
                     <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>کاربر</th>
-                                <th>کل واریزی (تومان)</th>
-                                <th>کسورات (تومان)</th>
-                                <th>مبلغ قابل عودت (تومان)</th>
-                                <th>وضعیت</th>
-                                <th>عملیات</th>
-                            </tr>
-                        </thead>
-                        <tbody id="cancellationsAdminList">
-                            <tr><td colspan="6" style="text-align:center;">در حال دریافت اطلاعات...</td></tr>
-                        </tbody>
+                        <thead><tr><th>کاربر</th><th>کل واریزی (تومان)</th><th>کسورات (تومان)</th><th>مبلغ قابل عودت (تومان)</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+                        <tbody id="cancellationsAdminList"><tr><td colspan="6" style="text-align:center;">در حال دریافت اطلاعات...</td></tr></tbody>
                     </table>
                 </div>
             </div>
 
         </div>
     </div>
-
     <script>
         const SUPABASE_URL = 'https://etlutqwwqeahevsskjih.supabase.co'; 
         const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV0bHV0cXd3cWVhaGV2c3NramloIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4MTYxNjA2MiwiZXhwIjoyMDk3MTkyMDYyfQ.0tYN4CRA_D8jwColQ-qwcLqPXQUxwRlqC_9EcgcbZDI'; 
