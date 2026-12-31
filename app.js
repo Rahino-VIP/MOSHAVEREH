@@ -2032,9 +2032,17 @@ async function submitMonthly() {
             await supabaseClient.from('promos_codes').update({ used_count: currentMonPromoData.used_count + 1 }).eq('id', currentMonPromoData.id);
         }
 
+        const wBalRep = Number(currentUser.wallet_balance || 0);
+        const buffetDebtRep = wBalRep < 0 ? Math.abs(wBalRep) : 0;
+        const creditUsedRep = wBalRep > 0 ? Math.min(wBalRep, monFinance.upfront) : 0;
+        const policyFa = selectedAbsencePolicy === 'exclusive' ? 'انعطاف‌پذیر' : 'اقتصادی';
+        const payPlanFa = monState.payPlan === 'cash' ? 'نقدی' : 'اقساطی';
+        const instCount = (monFinance.installments && monFinance.installments.length) ? monFinance.installments.length : 0;
+        const promoText = currentMonPromoData ? `${currentMonPromoData.code}` : 'ندارد';
+
         const gasUrl = "https://script.google.com/macros/s/AKfycbz2CXGMkNTKY8Pn--zI4R2l-we9f6jjaCXxYpljlO5trI4IcFxcO46bYm_ogPOHVAm5/exec";
         const payload = {
-            text: `🚨 ثبت‌نام/تمدید ماهانه 🚨\n👤 نام: ${currentUser.full_name}\n📱 موبایل: ${currentUser.phone_number}\n📦 طرح: ${monState.planType} (${duration} ماهه)\n💰 پرداختی نقدی الان: ${monFinalPayNow.toLocaleString()} تومان`,
+            text: `🚨 ${monState.txType === 'new' ? 'ثبت‌نام جدید ماهانه' : 'تمدید ماهانه'} 🚨\n👤 نام: ${currentUser.full_name}\n📱 موبایل: ${currentUser.phone_number}\n🎓 پایه/رشته: ${currentUser.grade || '-'} - ${currentUser.major || '-'}\n📦 طرح: ${monState.planType} (${policyFa})\n⏱️ مدت: ${duration} ماه (${baseDateStr.replace(/-/g, '/')} تا ${endDateStr.replace(/-/g, '/')})\n💳 نوع تسویه: ${payPlanFa} | تعداد اقساط: ${instCount}\n🏷️ مبلغ پایه: ${monFinance.totalBase.toLocaleString()} | تخفیف: ${monFinance.discount.toLocaleString()} | کد: ${promoText}\n💵 پیش‌پرداخت طرح: ${monFinance.upfront.toLocaleString()} تومان\n🍽️ بدهی بوفه (تسویه اجباری): +${buffetDebtRep.toLocaleString()} تومان\n💳 کسر از اعتبار کیف پول: -${creditUsedRep.toLocaleString()} تومان\n💰 پرداختی نقدی الان: ${monFinalPayNow.toLocaleString()} تومان\n🎁 معرف: ${currentUser.invited_by || 'ندارد'}`,
             image_base64: monFinalPayNow > 0 ? monState.receiptBase64 : ""
         };
         fetch(gasUrl, { method: 'POST', mode: 'no-cors', body: JSON.stringify(payload) }).catch(err => console.log(err));
@@ -2433,10 +2441,15 @@ async function submitBooking() {
             await supabaseClient.from('promos_codes').update({ used_count: currentPromoData.used_count + 1 }).eq('id', currentPromoData.id);
         }
 
+        const wBalDaily = Number(currentUser.wallet_balance || 0);
+        const buffetDebtDaily = wBalDaily < 0 ? Math.abs(wBalDaily) : 0;
+        const creditUsedDaily = wBalDaily > 0 ? Math.min(wBalDaily, calculatedNetBill) : 0;
+        const promoDailyText = currentPromoData ? `${currentPromoData.code}` : 'ندارد';
+
         const gasUrl = "https://script.google.com/macros/s/AKfycbz2CXGMkNTKY8Pn--zI4R2l-we9f6jjaCXxYpljlO5trI4IcFxcO46bYm_ogPOHVAm5/exec";
-        const lockerTxt = needsLocker ? `\n🔐 کمد: بله (${calculatedLockerDates.length} روز)` : '';
+        const lockerTxt = needsLocker ? `\n🔐 کمد: بله (${calculatedLockerDates.length} روز - ${calculatedLockerCost.toLocaleString()} تومان)` : '\n🔐 کمد: خیر';
         const payload = {
-            text: `🚨 رزرو جدید روزانه 🚨\n👤 نام: ${currentUser.full_name}\n📱 موبایل: ${currentUser.phone_number}\n📅 روزها: ${selectedNewDates.join(' ، ')}${lockerTxt}\n💰 پرداختی نقدی: ${finalAmountToPay.toLocaleString()} تومان`,
+            text: `🚨 رزرو جدید روزانه 🚨\n👤 نام: ${currentUser.full_name}\n📱 موبایل: ${currentUser.phone_number}\n🎓 پایه: ${currentUser.grade || '-'}\n📅 روزها (${selectedNewDates.length} روز): ${selectedNewDates.map(d => d.replace(/-/g, '/')).join(' ، ')}${lockerTxt}\n💵 نرخ میانگین روزانه: ${calculatedSeatPricePerDay.toLocaleString()} تومان\n🧮 هزینه خالص صندلی و کمد: ${calculatedNetBill.toLocaleString()} تومان\n🍽️ بدهی بوفه (تسویه اجباری): +${buffetDebtDaily.toLocaleString()} تومان\n💳 کسر از اعتبار کیف پول: -${creditUsedDaily.toLocaleString()} تومان\n🏷️ کد تخفیف: ${promoDailyText}\n💰 پرداختی نقدی نهایی: ${finalAmountToPay.toLocaleString()} تومان\n🎁 معرف: ${currentUser.invited_by || 'ندارد'}`,
             image_base64: finalAmountToPay > 0 ? base64Image : ""
         };
         fetch(gasUrl, { method: 'POST', mode: 'no-cors', body: JSON.stringify(payload) }).catch(() => {});
