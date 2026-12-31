@@ -1351,75 +1351,81 @@
         }
 
         async function submitAdminDailyBooking() {
-            if (!opSelectedUser) return;
-            if (opSelectedDailyDates.length === 0) {
-                showToast('لطفاً حداقل یک روز را از تقویم انتخاب کنید.', 'warning');
-                return;
+    if (!opSelectedUser) return;
+    if (opSelectedDailyDates.length === 0) {
+        showToast('لطفاً حداقل یک روز را از تقویم انتخاب کنید.', 'warning');
+        return;
+    }
+
+    const finalPay = parseInt(document.getElementById('opDailyFinalInput').value) || 0;
+    const payMethod = document.querySelector('input[name="opDailyPayMethod"]:checked')?.value || 'card';
+
+    if (payMethod === 'wallet' && Number(opSelectedUser.wallet_balance || 0) < finalPay) {
+        showToast('موجودی کیف پول دانش‌آموز کمتر از مبلغ نهایی است.', 'error');
+        return;
+    }
+
+    const sortedDates = [...opSelectedDailyDates].sort();
+    const ok = await askConfirm(
+        'تایید ثبت رزرو روزانه',
+        `دانش‌آموز: ${opSelectedUser.full_name} (${opSelectedUser.phone_number})\nروزهای انتخابی: ${sortedDates.map(d => d.replace(/-/g, '/')).join(' ، ')}\nمبلغ ثبت شده: ${finalPay.toLocaleString()} تومان\nروش پرداخت: ${payMethod === 'wallet' ? 'کسر از کیف پول' : 'کارت به کارت / دریافت شده توسط مدیریت'}`
+    );
+    if (!ok) return;
+
+    const btn = document.getElementById('btnSubmitAdminDaily');
+    btn.disabled = true;
+    btn.innerText = '⏳ در حال ثبت...';
+
+    try {
+        const { error: insErr } = await supabaseClient.from('pan_reservations').insert([{
+            phone_number: opSelectedUser.phone_number,
+            reserved_dates: JSON.stringify(sortedDates),
+            paid_amount: finalPay,
+            receipt_base64: null
+        }]);
+        if (insErr) throw insErr;
+
+        const ignoreCap = Boolean(document.getElementById('opDailyIgnoreCap')?.checked);
+
+        for (let dateStr of sortedDates) {
+            const currentAvail = Number(capacitiesData[dateStr]?.available_capacity ?? 4);
+            // اگر ظرفیت صفر است و ادمین با تیکِ رزرو اضافه/VIP ثبت کرده، ظرفیت عمومی را دست نمی‌زنیم
+            if (currentAvail <= 0 && ignoreCap) {
+                continue;
             }
-
-            const finalPay = parseInt(document.getElementById('opDailyFinalInput').value) || 0;
-            const payMethod = document.querySelector('input[name="opDailyPayMethod"]:checked')?.value || 'card';
-
-            if (payMethod === 'wallet' && Number(opSelectedUser.wallet_balance || 0) < finalPay) {
-                showToast('موجودی کیف پول دانش‌آموز کمتر از مبلغ نهایی است.', 'error');
-                return;
-            }
-
-            const sortedDates = [...opSelectedDailyDates].sort();
-            const ok = await askConfirm(
-                'تایید ثبت رزرو روزانه',
-                `دانش‌آموز: ${opSelectedUser.full_name} (${opSelectedUser.phone_number})\nروزهای انتخابی: ${sortedDates.map(d => d.replace(/-/g, '/')).join(' ، ')}\nمبلغ ثبت شده: ${finalPay.toLocaleString()} تومان\nروش پرداخت: ${payMethod === 'wallet' ? 'کسر از کیف پول' : 'کارت به کارت / دریافت شده توسط مدیریت'}`
-            );
-            if (!ok) return;
-
-            const btn = document.getElementById('btnSubmitAdminDaily');
-            btn.disabled = true;
-            btn.innerText = '⏳ در حال ثبت...';
-
-            try {
-                const { error: insErr } = await supabaseClient.from('pan_reservations').insert([{
-                    phone_number: opSelectedUser.phone_number,
-                    reserved_dates: JSON.stringify(sortedDates),
-                    paid_amount: finalPay,
-                    receipt_base64: null
-                }]);
-                if (insErr) throw insErr;
-
-                for (let dateStr of sortedDates) {
-                    let currentAvail = capacitiesData[dateStr]?.available_capacity ?? 4;
-                    let nextAvail = Math.max(0, currentAvail - 1);
-                    await supabaseClient.from('pan_daily_capacity').upsert({
-                        target_date: dateStr,
-                        available_capacity: nextAvail
-                    });
-                }
-
-                const isFirstEverDaily = (opUserPastDailyDates.length === 0);
-                if (isFirstEverDaily && opSelectedUser.invited_by) {
-                    await rewardReferrer(opSelectedUser.invited_by, 50000, `یکی از دوستان شما با کد معرف شما اولین رزرو روزانه خود را ثبت کرد. مبلغ ۵۰,۰۰۰ تومان به کیف پول شما اضافه شد!`);
-                }
-
-                if (payMethod === 'wallet' && finalPay > 0) {
-                    const nextWallet = Number(opSelectedUser.wallet_balance || 0) - finalPay;
-                    await supabaseClient.from('users').update({ wallet_balance: nextWallet }).eq('phone_number', opSelectedUser.phone_number);
-                }
-
-                if (opDailyPromo) {
-                    await supabaseClient.from('promos_codes').update({ used_count: (opDailyPromo.used_count || 0) + 1 }).eq('id', opDailyPromo.id);
-                }
-
-                showToast('✅ رزرو روزانه با موفقیت برای دانش‌آموز ثبت شد.');
-                await selectOperatorUser(opSelectedUser.phone_number);
-                loadReservations();
-                loadCapacities();
-            } catch (e) {
-                console.error(e);
-                showToast('خطا در ثبت رزرو روزانه: ' + (e.message || ''), 'error');
-            } finally {
-                btn.disabled = false;
-                btn.innerText = '✅ ثبت نهایی رزرو روزانه';
-            }
+            const nextAvail = Math.max(0, currentAvail - 1);
+            await supabaseClient.from('pan_daily_capacity').upsert({
+                target_date: dateStr,
+                available_capacity: nextAvail
+            });
         }
+
+        const isFirstEverDaily = (opUserPastDailyDates.length === 0);
+        if (isFirstEverDaily && opSelectedUser.invited_by) {
+            await rewardReferrer(opSelectedUser.invited_by, 50000, `یکی از دوستان شما با کد معرف شما اولین رزرو روزانه خود را ثبت کرد. مبلغ ۵۰,۰۰۰ تومان به کیف پول شما اضافه شد!`);
+        }
+
+        if (payMethod === 'wallet' && finalPay > 0) {
+            const nextWallet = Number(opSelectedUser.wallet_balance || 0) - finalPay;
+            await supabaseClient.from('users').update({ wallet_balance: nextWallet }).eq('phone_number', opSelectedUser.phone_number);
+        }
+
+        if (opDailyPromo) {
+            await supabaseClient.from('promos_codes').update({ used_count: (opDailyPromo.used_count || 0) + 1 }).eq('id', opDailyPromo.id);
+        }
+
+        showToast('✅ رزرو روزانه با موفقیت برای دانش‌آموز ثبت شد.');
+        await selectOperatorUser(opSelectedUser.phone_number);
+        loadReservations();
+        loadCapacities();
+    } catch (e) {
+        console.error(e);
+        showToast('خطا در ثبت رزرو روزانه: ' + (e.message || ''), 'error');
+    } finally {
+        btn.disabled = false;
+        btn.innerText = '✅ ثبت نهایی رزرو روزانه';
+    }
+}
 
         function renderUserDailyHistory() {
             const box = document.getElementById('opUserDailyHistory');
@@ -2319,13 +2325,30 @@ async function loadReleasesAdminPanel() {
             .limit(100)
     ]);
 
-    relActiveSubsCache = subsRes.data || [];
+    // فقط بچه‌های CIP و VIP انعطاف‌پذیر
+    const eligibleSubs = (subsRes.data || []).filter(s => {
+        const pType = (s.plan_type || '').toLowerCase();
+        const isCip = pType === 'cip' || pType.startsWith('cip_');
+        const isFlexibleVip =
+            pType === 'vip_exclusive' ||
+            ((pType === 'vip' || pType.startsWith('vip_')) && s.absence_policy === 'exclusive');
+        return isCip || isFlexibleVip;
+    });
+
+    // حذف تکراری‌های احتمالی بر اساس شماره موبایل
+    const uniqueByPhone = new Map();
+    eligibleSubs.forEach(s => {
+        if (!uniqueByPhone.has(s.phone_number)) uniqueByPhone.set(s.phone_number, s);
+    });
+
+    relActiveSubsCache = Array.from(uniqueByPhone.values());
     const ownerSel = document.getElementById('relOwnerSelect');
     if (ownerSel) {
         const prevVal = ownerSel.value;
-        ownerSel.innerHTML = '<option value="">انتخاب دانش‌آموز...</option>' + relActiveSubsCache.map(s => {
+        ownerSel.innerHTML = '<option value="">انتخاب عضو CIP یا VIP انعطاف‌پذیر...</option>' + relActiveSubsCache.map(s => {
             const name = usersDict[s.phone_number] || 'بدون نام';
-            return `<option value="${s.phone_number}" data-plan="${s.plan_type}">${name} (${s.phone_number}) — ${s.plan_type}</option>`;
+            const tag = (s.plan_type || '').toLowerCase().startsWith('cip') ? 'CIP' : 'VIP انعطاف‌پذیر';
+            return `<option value="${s.phone_number}" data-plan="${s.plan_type}">${name} (${s.phone_number}) — ${tag}</option>`;
         }).join('');
         if (prevVal && relActiveSubsCache.some(s => s.phone_number === prevVal)) ownerSel.value = prevVal;
     }
@@ -2394,7 +2417,7 @@ async function loadReleasesAdminPanel() {
         }).join('');
     }
 }
-
+        
 function onReleaseOwnerChange() {
     const sel = document.getElementById('relOwnerSelect');
     const opt = sel?.options[sel.selectedIndex];
