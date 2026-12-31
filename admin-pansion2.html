@@ -615,28 +615,65 @@
     </div>
 
     <!-- فرم ثبت دستی از طرف دانش‌آموز -->
+    <!-- فرم ثبت دستی از طرف دانش‌آموز -->
     <div class="op-panel" style="margin-bottom:22px;">
-        <h4 style="color:var(--warning); font-size:15px; margin-bottom:14px;">➕ گذاشتن میز برای رزرو از طرف VIP / CIP</h4>
+        <h4 style="color:var(--warning); font-size:15px; margin-bottom:14px;">➕ گذاشتن میز / دعوت برای رزرو از طرف VIP یا CIP</h4>
 
         <div class="form-grid-auto">
             <div>
-                <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">انتخاب عضو فعال ماهانه (VIP / CIP):</label>
+                <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">انتخاب عضو فعال (فقط CIP یا VIP انعطاف‌پذیر):</label>
                 <select id="relOwnerSelect" class="cap-input" style="margin:0; text-align:right;" onchange="onReleaseOwnerChange()">
                     <option value="">در حال بارگذاری...</option>
                 </select>
             </div>
-            <div>
-                <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">نوع آزادسازی:</label>
+
+            <!-- حالت‌های مخصوص VIP -->
+            <div id="relVipModeWrap">
+                <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">حالت آزادسازی VIP:</label>
                 <select id="relTypeSelect" class="cap-input" style="margin:0;" onchange="onReleaseTypeChange()">
                     <option value="public">عمومی (برای رزرو روزانه)</option>
-                    <option value="private">اختصاصی (برای شخص مشخص)</option>
+                    <option value="private">اختصاصی (معرفی فرد از users)</option>
                 </select>
             </div>
-            <div id="relFriendPhoneWrap" style="display:none;">
-                <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">شماره موبایل فرد هدف:</label>
-                <input type="tel" id="relFriendPhone" class="cap-input" style="margin:0; direction:ltr;" maxlength="11" placeholder="09123456789">
+
+            <!-- حالت‌های مخصوص CIP -->
+            <div id="relCipModeWrap" style="display:none;">
+                <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">نوع دعوت CIP:</label>
+                <select id="relCipInviteMode" class="cap-input" style="margin:0;" onchange="onReleaseCipModeChange()">
+                    <option value="external">معرفی مهمان بیرونی (جستجو در users)</option>
+                    <option value="vip_upgrade">ارتقای عضو ماهانه به اتاق CIP</option>
+                </select>
             </div>
-            <div>
+
+            <!-- انتخاب عضو ماهانه برای ارتقای CIP -->
+            <div id="relCipMonthlyWrap" style="display:none;">
+                <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">انتخاب عضو ماهانه:</label>
+                <select id="relCipMonthlySelect" class="cap-input" style="margin:0; text-align:right;">
+                    <option value="">در حال بارگذاری...</option>
+                </select>
+            </div>
+
+            <!-- تسویه دعوت CIP -->
+            <div id="relCipBillingWrap" style="display:none;">
+                <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">نحوه تسویه CIP:</label>
+                <select id="relCipBillingMode" class="cap-input" style="margin:0;">
+                    <option value="charged">پولی / سهم‌دار</option>
+                    <option value="free_waived">رایگان / تخفیف ۵۰٪ صاحب CIP</option>
+                </select>
+            </div>
+
+            <!-- جستجو و انتخاب از users (برای VIP اختصاصی و CIP بیرونی) -->
+            <div id="relFriendPhoneWrap" style="display:none; grid-column: 1 / -1;">
+                <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">جستجو در کاربران (نام یا شماره) / شماره موبایل:</label>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <input type="text" id="relUserSearchInput" class="cap-input" style="margin:0; flex:1; min-width:180px; text-align:right;" placeholder="مثلاً نام یا 0912..." oninput="renderRelUserSearchList()">
+                    <input type="tel" id="relFriendPhone" class="cap-input" style="margin:0; width:170px; direction:ltr;" maxlength="11" placeholder="09123456789">
+                </div>
+                <div class="user-search-results" id="relUserSearchResults" style="max-height:150px; margin-top:8px;"></div>
+            </div>
+
+            <!-- نرخ سفارشی فقط برای اسلات‌های آزادشده -->
+            <div id="relCustomPriceWrap">
                 <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">نرخ سفارشی (تومان - اختیاری):</label>
                 <input type="number" id="relCustomPrice" class="cap-input" style="margin:0;" step="10000" placeholder="خالی = پیش‌فرض سیستم">
             </div>
@@ -646,50 +683,8 @@
         <div class="admin-cal-grid" id="adminReleaseCalGrid"></div>
 
         <div style="display:flex; justify-content:flex-end; margin-top:12px;">
-            <button class="btn btn-green" id="btnSubmitAdminRelease" onclick="submitAdminReleaseSlots()">✅ ثبت میز برای رزرو</button>
+            <button class="btn btn-green" id="btnSubmitAdminRelease" onclick="submitAdminReleaseSlots()">✅ ثبت میز / دعوت</button>
         </div>
-    </div>
-
-    <!-- جدول روزهای گذاشته‌شده و رزروکننده‌ها -->
-    <h4 style="margin-bottom:10px; color:var(--primary);">📋 لیست میزهای آزادشده (VIP و CIP)</h4>
-    <div class="table-responsive" style="margin-bottom:26px;">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>صاحب میز</th>
-                    <th>نوع طرح</th>
-                    <th>تاریخ</th>
-                    <th>حالت</th>
-                    <th>مبلغ</th>
-                    <th>وضعیت</th>
-                    <th>رزروکننده</th>
-                    <th>عملیات</th>
-                </tr>
-            </thead>
-            <tbody id="releasedSlotsAdminList">
-                <tr><td colspan="8" style="text-align:center;">در حال دریافت...</td></tr>
-            </tbody>
-        </table>
-    </div>
-
-    <!-- جدول انتقال‌ها و ارتقاهای CIP -->
-    <h4 style="margin-bottom:10px; color:var(--warning);">👑 دعوت‌ها و ارتقاهای CIP به VIP</h4>
-    <div class="table-responsive">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>صاحب CIP</th>
-                    <th>مهمان VIP</th>
-                    <th>تاریخ</th>
-                    <th>نوع تسویه</th>
-                    <th>وضعیت</th>
-                    <th>عملیات</th>
-                </tr>
-            </thead>
-            <tbody id="cipTransfersAdminList">
-                <tr><td colspan="6" style="text-align:center;">در حال دریافت...</td></tr>
-            </tbody>
-        </table>
     </div>
 </div>
 
@@ -2294,167 +2289,9 @@
         }
 
         let relActiveSubsCache = [];
+let relAllMonthlySubsCache = [];
 let relSelectedDates = [];
 let relWindow14 = [];
-
-async function loadReleasesAdminPanel() {
-    relWindow14 = [];
-    for (let i = 0; i < 14; i++) {
-        const d = new Date();
-        d.setDate(d.getDate() + i);
-        const parts = new Intl.DateTimeFormat('fa-IR', { weekday: 'long' }).formatToParts(d);
-        relWindow14.push({
-            date: getShamsiDateDash(d),
-            miladi: d.toLocaleDateString('en-CA', { timeZone: 'Asia/Tehran' }),
-            dayName: parts.find(p => p.type === 'weekday').value
-        });
-    }
-    renderAdminReleaseCalendar();
-
-    const [subsRes, slotsRes, trRes] = await Promise.all([
-        supabaseClient.from('pan_monthly_subs')
-            .select('phone_number, plan_type, absence_policy, end_date')
-            .eq('status', 'active')
-            .order('phone_number', { ascending: true }),
-        supabaseClient.from('pan_released_slots')
-            .select('*')
-            .order('target_date', { ascending: false })
-            .limit(120),
-        supabaseClient.from('pan_cip_transfers')
-            .select('*')
-            .order('target_date', { ascending: false })
-            .limit(100)
-    ]);
-
-    // فقط بچه‌های CIP و VIP انعطاف‌پذیر
-    const eligibleSubs = (subsRes.data || []).filter(s => {
-        const pType = (s.plan_type || '').toLowerCase();
-        const isCip = pType === 'cip' || pType.startsWith('cip_');
-        const isFlexibleVip =
-            pType === 'vip_exclusive' ||
-            ((pType === 'vip' || pType.startsWith('vip_')) && s.absence_policy === 'exclusive');
-        return isCip || isFlexibleVip;
-    });
-
-    // حذف تکراری‌های احتمالی بر اساس شماره موبایل
-    const uniqueByPhone = new Map();
-    eligibleSubs.forEach(s => {
-        if (!uniqueByPhone.has(s.phone_number)) uniqueByPhone.set(s.phone_number, s);
-    });
-
-    relActiveSubsCache = Array.from(uniqueByPhone.values());
-    const ownerSel = document.getElementById('relOwnerSelect');
-    if (ownerSel) {
-        const prevVal = ownerSel.value;
-        ownerSel.innerHTML = '<option value="">انتخاب عضو CIP یا VIP انعطاف‌پذیر...</option>' + relActiveSubsCache.map(s => {
-            const name = usersDict[s.phone_number] || 'بدون نام';
-            const tag = (s.plan_type || '').toLowerCase().startsWith('cip') ? 'CIP' : 'VIP انعطاف‌پذیر';
-            return `<option value="${s.phone_number}" data-plan="${s.plan_type}">${name} (${s.phone_number}) — ${tag}</option>`;
-        }).join('');
-        if (prevVal && relActiveSubsCache.some(s => s.phone_number === prevVal)) ownerSel.value = prevVal;
-    }
-
-    const statusMap = {
-        available: '<span class="badge badge-pending">در انتظار رزرو</span>',
-        booked: '<span class="badge badge-approved">رزرو شده</span>',
-        attended: '<span class="badge badge-approved">تسویه شده</span>',
-        no_show: '<span class="badge badge-blocked">عدم حضور</span>',
-        cancelled: '<span class="badge badge-blocked">لغو شده</span>'
-    };
-
-    const slots = slotsRes.data || [];
-    const slotsTbody = document.getElementById('releasedSlotsAdminList');
-    if (!slots.length) {
-        slotsTbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">موردی ثبت نشده است.</td></tr>';
-    } else {
-        slotsTbody.innerHTML = slots.map(sl => {
-            const ownerName = usersDict[sl.owner_phone] || 'ناشناس';
-            const bookedName = sl.booked_by_phone ? `${usersDict[sl.booked_by_phone] || 'کاربر'} (${sl.booked_by_phone})` : '—';
-            const modeTxt = sl.release_type === 'private'
-                ? `اختصاصی (${sl.target_friend_phone || '-'})`
-                : 'عمومی';
-            const priceTxt = sl.custom_price ? `${Number(sl.custom_price).toLocaleString()}` : 'پیش‌فرض';
-            const canCancel = sl.status === 'available';
-
-            return `
-                <tr>
-                    <td><div><strong>${ownerName}</strong></div><div style="font-family:monospace; font-size:11px; color:var(--text-muted);">${sl.owner_phone}</div></td>
-                    <td>${(sl.owner_plan_type || '-').toUpperCase()}</td>
-                    <td style="direction:ltr; text-align:right;">${(sl.target_date || '').replace(/-/g, '/')}</td>
-                    <td>${modeTxt}</td>
-                    <td>${priceTxt}</td>
-                    <td>${statusMap[sl.status] || sl.status}</td>
-                    <td>${bookedName}</td>
-                    <td>${canCancel ? `<button class="action-btn btn-block-sm" onclick="cancelReleaseSlotAdmin('${sl.id}')">لغو</button>` : '—'}</td>
-                </tr>
-            `;
-        }).join('');
-    }
-
-    const transfers = trRes.data || [];
-    const trTbody = document.getElementById('cipTransfersAdminList');
-    if (!transfers.length) {
-        trTbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">دعوت ارتقایی ثبت نشده است.</td></tr>';
-    } else {
-        trTbody.innerHTML = transfers.map(tr => {
-            const ownerName = usersDict[tr.cip_owner_phone] || tr.cip_owner_phone;
-            const guestName = usersDict[tr.guest_phone] || tr.guest_phone;
-            const payTxt = (tr.charge_guest && !tr.cip_waives_share) ? 'پولی' : 'رایگان / توافقی';
-            const stBadge = tr.status === 'accepted'
-                ? '<span class="badge badge-approved">تأیید شده</span>'
-                : (tr.status === 'rejected' ? '<span class="badge badge-blocked">رد شده</span>' : (tr.status === 'cancelled' ? '<span class="badge badge-blocked">لغو شده</span>' : '<span class="badge badge-pending">در انتظار</span>'));
-            const canCancel = tr.status === 'pending';
-
-            return `
-                <tr>
-                    <td>${ownerName}</td>
-                    <td>${guestName}</td>
-                    <td style="direction:ltr; text-align:right;">${(tr.target_date || '').replace(/-/g, '/')}</td>
-                    <td>${payTxt}</td>
-                    <td>${stBadge}</td>
-                    <td>${canCancel ? `<button class="action-btn btn-block-sm" onclick="cancelCipTransferAdmin('${tr.id}')">لغو</button>` : '—'}</td>
-                </tr>
-            `;
-        }).join('');
-    }
-}
-        
-function onReleaseOwnerChange() {
-    const sel = document.getElementById('relOwnerSelect');
-    const opt = sel?.options[sel.selectedIndex];
-    const plan = (opt?.getAttribute('data-plan') || '').toLowerCase();
-    const relTypeSel = document.getElementById('relTypeSelect');
-    if (plan.startsWith('cip') && relTypeSel) {
-        relTypeSel.value = 'private';
-        onReleaseTypeChange();
-    }
-}
-
-function onReleaseTypeChange() {
-    const isPrivate = document.getElementById('relTypeSelect')?.value === 'private';
-    document.getElementById('relFriendPhoneWrap').style.display = isPrivate ? 'block' : 'none';
-}
-
-function renderAdminReleaseCalendar() {
-    const grid = document.getElementById('adminReleaseCalGrid');
-    if (!grid) return;
-    grid.innerHTML = relWindow14.map(d => {
-        const isSel = relSelectedDates.includes(d.date);
-        return `
-            <div class="admin-cal-card ${isSel ? 'selected' : ''}" onclick="toggleAdminReleaseDate('${d.date}')">
-                <div style="font-size:12px; font-weight:bold;">${d.dayName}</div>
-                <div style="font-size:13px; font-weight:900; color:var(--primary); margin:4px 0;">${d.date.replace(/-/g, '/').substring(5)}</div>
-                <div style="font-size:11px; color:var(--text-muted);">${isSel ? 'انتخاب شد ✅' : 'انتخاب'}</div>
-            </div>
-        `;
-    }).join('');
-}
-
-function toggleAdminReleaseDate(dateStr) {
-    if (relSelectedDates.includes(dateStr)) relSelectedDates = relSelectedDates.filter(d => d !== dateStr);
-    else relSelectedDates.push(dateStr);
-    renderAdminReleaseCalendar();
-}
 
 function shamsiToMiladiApprox(shamsiDash) {
     const parts = (shamsiDash || '').replace(/\//g, '-').split('-').map(Number);
@@ -2462,7 +2299,6 @@ function shamsiToMiladiApprox(shamsiDash) {
         return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Tehran' });
     }
     const [jy, jm, jd] = parts;
-    // تبدیل دقیق تقویم جلالی به میلادی (الگوریتم استاندارد)
     let gy = jy <= 979 ? 621 : 1600;
     let y = jy <= 979 ? jy : jy - 979;
     let days = (365 * y) + (Math.floor(y / 33) * 8) + Math.floor(((y % 33) + 3) / 4) + 78 + jd;
@@ -2492,53 +2328,299 @@ function shamsiToMiladiApprox(shamsiDash) {
     return `${gy}-${String(gm).padStart(2, '0')}-${String(gd).padStart(2, '0')}`;
 }
 
+function renderRelUserSearchList() {
+    const box = document.getElementById('relUserSearchResults');
+    if (!box) return;
+    const q = (document.getElementById('relUserSearchInput')?.value || '').trim().toLowerCase();
+    const matches = (allUsersData || []).filter(u => {
+        if (!q) return true;
+        return (u.full_name && u.full_name.toLowerCase().includes(q)) ||
+               (u.phone_number && u.phone_number.includes(q));
+    }).slice(0, 25);
+
+    if (!matches.length) {
+        box.innerHTML = '<div style="padding:10px; text-align:center; color:var(--text-muted); font-size:12px;">کاربری یافت نشد.</div>';
+        return;
+    }
+    box.innerHTML = matches.map(u => `
+        <div class="user-search-item" onclick="pickRelUserPhone('${u.phone_number}')">
+            <div><strong>${u.full_name || 'بدون نام'}</strong> <span style="font-size:11px; color:var(--text-muted);">(${u.grade || '-'})</span></div>
+            <span style="font-family:monospace; font-size:12px; color:var(--primary);">${u.phone_number}</span>
+        </div>
+    `).join('');
+}
+
+function pickRelUserPhone(phone) {
+    const inp = document.getElementById('relFriendPhone');
+    if (inp) inp.value = phone;
+    showToast(`شماره ${phone} انتخاب شد.`);
+}
+
+async function loadReleasesAdminPanel() {
+    relWindow14 = [];
+    for (let i = 0; i < 14; i++) {
+        const d = new Date();
+        d.setDate(d.getDate() + i);
+        const parts = new Intl.DateTimeFormat('fa-IR', { weekday: 'long' }).formatToParts(d);
+        relWindow14.push({
+            date: getShamsiDateDash(d),
+            miladi: d.toLocaleDateString('en-CA', { timeZone: 'Asia/Tehran' }),
+            dayName: parts.find(p => p.type === 'weekday').value
+        });
+    }
+    renderAdminReleaseCalendar();
+    renderRelUserSearchList();
+
+    const [subsRes, slotsRes, trRes] = await Promise.all([
+        supabaseClient.from('pan_monthly_subs')
+            .select('phone_number, plan_type, absence_policy, end_date')
+            .eq('status', 'active')
+            .order('phone_number', { ascending: true }),
+        supabaseClient.from('pan_released_slots')
+            .select('*')
+            .order('target_date', { ascending: false })
+            .limit(120),
+        supabaseClient.from('pan_cip_transfers')
+            .select('*')
+            .order('target_date', { ascending: false })
+            .limit(100)
+    ]);
+
+    relAllMonthlySubsCache = subsRes.data || [];
+
+    // لیست اعضای ماهانه برای انتخاب در ارتقای CIP
+    const monSel = document.getElementById('relCipMonthlySelect');
+    if (monSel) {
+        const uniqueMon = new Map();
+        relAllMonthlySubsCache.forEach(s => {
+            if (!uniqueMon.has(s.phone_number)) uniqueMon.set(s.phone_number, s);
+        });
+        monSel.innerHTML = '<option value="">انتخاب عضو ماهانه...</option>' +
+            Array.from(uniqueMon.values()).map(s => {
+                const name = usersDict[s.phone_number] || 'بدون نام';
+                return `<option value="${s.phone_number}">${name} (${s.phone_number}) — ${s.plan_type}</option>`;
+            }).join('');
+    }
+
+    // فقط CIP و VIP انعطاف‌پذیر برای صاحب میز/دعوت
+    const eligibleSubs = relAllMonthlySubsCache.filter(s => {
+        const pType = (s.plan_type || '').toLowerCase();
+        const isCip = pType === 'cip' || pType.startsWith('cip_');
+        const isFlexibleVip =
+            pType === 'vip_exclusive' ||
+            ((pType === 'vip' || pType.startsWith('vip_')) && s.absence_policy === 'exclusive');
+        return isCip || isFlexibleVip;
+    });
+
+    const uniqueByPhone = new Map();
+    eligibleSubs.forEach(s => {
+        if (!uniqueByPhone.has(s.phone_number)) uniqueByPhone.set(s.phone_number, s);
+    });
+    relActiveSubsCache = Array.from(uniqueByPhone.values());
+
+    const ownerSel = document.getElementById('relOwnerSelect');
+    if (ownerSel) {
+        const prevVal = ownerSel.value;
+        ownerSel.innerHTML = '<option value="">انتخاب عضو CIP یا VIP انعطاف‌پذیر...</option>' + relActiveSubsCache.map(s => {
+            const name = usersDict[s.phone_number] || 'بدون نام';
+            const tag = (s.plan_type || '').toLowerCase().startsWith('cip') ? 'CIP' : 'VIP انعطاف‌پذیر';
+            return `<option value="${s.phone_number}" data-plan="${s.plan_type}">${name} (${s.phone_number}) — ${tag}</option>`;
+        }).join('');
+        if (prevVal && relActiveSubsCache.some(s => s.phone_number === prevVal)) ownerSel.value = prevVal;
+    }
+    onReleaseOwnerChange();
+
+    const statusMap = {
+        available: '<span class="badge badge-pending">در انتظار رزرو</span>',
+        booked: '<span class="badge badge-approved">رزرو شده</span>',
+        attended: '<span class="badge badge-approved">تسویه شده</span>',
+        no_show: '<span class="badge badge-blocked">عدم حضور</span>',
+        cancelled: '<span class="badge badge-blocked">لغو شده</span>'
+    };
+
+    const slots = slotsRes.data || [];
+    const slotsTbody = document.getElementById('releasedSlotsAdminList');
+    slotsTbody.innerHTML = !slots.length
+        ? '<tr><td colspan="8" style="text-align:center;">موردی ثبت نشده است.</td></tr>'
+        : slots.map(sl => {
+            const ownerName = usersDict[sl.owner_phone] || 'ناشناس';
+            const bookedName = sl.booked_by_phone ? `${usersDict[sl.booked_by_phone] || 'کاربر'} (${sl.booked_by_phone})` : '—';
+            const modeTxt = sl.release_type === 'private' ? `اختصاصی (${sl.target_friend_phone || '-'})` : 'عمومی';
+            const priceTxt = sl.custom_price ? `${Number(sl.custom_price).toLocaleString()}` : 'پیش‌فرض';
+            return `<tr>
+                <td><div><strong>${ownerName}</strong></div><div style="font-family:monospace; font-size:11px; color:var(--text-muted);">${sl.owner_phone}</div></td>
+                <td>${(sl.owner_plan_type || '-').toUpperCase()}</td>
+                <td style="direction:ltr; text-align:right;">${(sl.target_date || '').replace(/-/g, '/')}</td>
+                <td>${modeTxt}</td>
+                <td>${priceTxt}</td>
+                <td>${statusMap[sl.status] || sl.status}</td>
+                <td>${bookedName}</td>
+                <td>${sl.status === 'available' ? `<button class="action-btn btn-block-sm" onclick="cancelReleaseSlotAdmin('${sl.id}')">لغو</button>` : '—'}</td>
+            </tr>`;
+        }).join('');
+
+    const transfers = trRes.data || [];
+    const trTbody = document.getElementById('cipTransfersAdminList');
+    trTbody.innerHTML = !transfers.length
+        ? '<tr><td colspan="6" style="text-align:center;">دعوت ارتقایی ثبت نشده است.</td></tr>'
+        : transfers.map(tr => {
+            const ownerName = usersDict[tr.cip_owner_phone] || tr.cip_owner_phone;
+            const guestName = usersDict[tr.guest_phone] || tr.guest_phone;
+            const payTxt = (tr.charge_guest && !tr.cip_waives_share) ? 'پولی' : 'رایگان / توافقی';
+            const stBadge = tr.status === 'accepted'
+                ? '<span class="badge badge-approved">تأیید شده</span>'
+                : (tr.status === 'rejected' || tr.status === 'cancelled'
+                    ? `<span class="badge badge-blocked">${tr.status === 'rejected' ? 'رد شده' : 'لغو شده'}</span>`
+                    : '<span class="badge badge-pending">در انتظار</span>');
+            return `<tr>
+                <td>${ownerName}</td>
+                <td>${guestName}</td>
+                <td style="direction:ltr; text-align:right;">${(tr.target_date || '').replace(/-/g, '/')}</td>
+                <td>${payTxt}</td>
+                <td>${stBadge}</td>
+                <td>${tr.status === 'pending' ? `<button class="action-btn btn-block-sm" onclick="cancelCipTransferAdmin('${tr.id}')">لغو</button>` : '—'}</td>
+            </tr>`;
+        }).join('');
+}
+
+function onReleaseOwnerChange() {
+    const sel = document.getElementById('relOwnerSelect');
+    const opt = sel?.options[sel.selectedIndex];
+    const plan = (opt?.getAttribute('data-plan') || '').toLowerCase();
+    const isCip = plan.startsWith('cip');
+
+    document.getElementById('relVipModeWrap').style.display = isCip ? 'none' : 'block';
+    document.getElementById('relCipModeWrap').style.display = isCip ? 'block' : 'none';
+
+    if (isCip) onReleaseCipModeChange();
+    else onReleaseTypeChange();
+}
+
+function onReleaseTypeChange() {
+    const isPrivate = document.getElementById('relTypeSelect')?.value === 'private';
+    document.getElementById('relCipMonthlyWrap').style.display = 'none';
+    document.getElementById('relCipBillingWrap').style.display = 'none';
+    document.getElementById('relFriendPhoneWrap').style.display = isPrivate ? 'block' : 'none';
+    document.getElementById('relCustomPriceWrap').style.display = 'block';
+}
+
+function onReleaseCipModeChange() {
+    const mode = document.getElementById('relCipInviteMode')?.value || 'external';
+    const isUpgrade = mode === 'vip_upgrade';
+    document.getElementById('relCipMonthlyWrap').style.display = isUpgrade ? 'block' : 'none';
+    document.getElementById('relCipBillingWrap').style.display = isUpgrade ? 'block' : 'none';
+    document.getElementById('relFriendPhoneWrap').style.display = isUpgrade ? 'none' : 'block';
+    document.getElementById('relCustomPriceWrap').style.display = isUpgrade ? 'none' : 'block';
+}
+
+function renderAdminReleaseCalendar() {
+    const grid = document.getElementById('adminReleaseCalGrid');
+    if (!grid) return;
+    grid.innerHTML = relWindow14.map(d => {
+        const isSel = relSelectedDates.includes(d.date);
+        return `<div class="admin-cal-card ${isSel ? 'selected' : ''}" onclick="toggleAdminReleaseDate('${d.date}')">
+            <div style="font-size:12px; font-weight:bold;">${d.dayName}</div>
+            <div style="font-size:13px; font-weight:900; color:var(--primary); margin:4px 0;">${d.date.replace(/-/g, '/').substring(5)}</div>
+            <div style="font-size:11px; color:var(--text-muted);">${isSel ? 'انتخاب شد ✅' : 'انتخاب'}</div>
+        </div>`;
+    }).join('');
+}
+
+function toggleAdminReleaseDate(dateStr) {
+    relSelectedDates = relSelectedDates.includes(dateStr)
+        ? relSelectedDates.filter(d => d !== dateStr)
+        : [...relSelectedDates, dateStr];
+    renderAdminReleaseCalendar();
+}
+
 async function submitAdminReleaseSlots() {
     const ownerPhone = document.getElementById('relOwnerSelect')?.value;
-    if (!ownerPhone) return showToast('لطفاً عضو ماهانه را انتخاب کنید.', 'warning');
+    if (!ownerPhone) return showToast('لطفاً عضو CIP یا VIP را انتخاب کنید.', 'warning');
     if (!relSelectedDates.length) return showToast('حداقل یک روز را انتخاب کنید.', 'warning');
 
     const subObj = relActiveSubsCache.find(s => s.phone_number === ownerPhone);
     const isCip = (subObj?.plan_type || '').toLowerCase().startsWith('cip');
-    const planType = isCip ? 'cip' : 'vip';
+    const miladiMap = Object.fromEntries((relWindow14 || []).map(w => [w.date, w.miladi]));
 
-    const releaseType = isCip ? 'private' : (document.getElementById('relTypeSelect')?.value || 'public');
-    const friendPhone = toEngDigits((document.getElementById('relFriendPhone')?.value || '').trim());
-    const customPriceRaw = document.getElementById('relCustomPrice')?.value;
-    const customPrice = customPriceRaw ? Number(customPriceRaw) : (isCip ? 350000 : null);
+    if (isCip) {
+        const cipMode = document.getElementById('relCipInviteMode')?.value || 'external';
+        const billingMode = document.getElementById('relCipBillingMode')?.value || 'charged';
+        const chargeGuest = billingMode === 'charged';
+        const waiveShare = billingMode === 'free_waived';
 
-    if (releaseType === 'private' && friendPhone.length < 10) {
-        return showToast('شماره موبایل فرد هدف را درست وارد کنید.', 'warning');
+        if (cipMode === 'vip_upgrade') {
+            const guestPhone = document.getElementById('relCipMonthlySelect')?.value;
+            if (!guestPhone) return showToast('عضو ماهانه را انتخاب کنید.', 'warning');
+            if (guestPhone === ownerPhone) return showToast('نمی‌توانید همان شخص را انتخاب کنید.', 'warning');
+
+            const ok = await askConfirm('ثبت ارتقای CIP', `صاحب CIP: ${usersDict[ownerPhone] || ownerPhone}\nمهمان ماهانه: ${usersDict[guestPhone] || guestPhone}\nروزها: ${relSelectedDates.join(' ، ')}`);
+            if (!ok) return;
+
+            const rows = relSelectedDates.map(dt => ({
+                cip_owner_phone: ownerPhone,
+                target_date: dt,
+                target_date_miladi: miladiMap[dt] || shamsiToMiladiApprox(dt),
+                invite_mode: 'vip_upgrade',
+                guest_phone: guestPhone,
+                charge_guest: chargeGuest,
+                cip_waives_share: waiveShare
+            }));
+            const { error } = await supabaseClient.from('pan_cip_transfers').insert(rows);
+            if (error) return showToast('خطا در ثبت ارتقا: ' + error.message, 'error');
+        } else {
+            const friendPhone = toEngDigits((document.getElementById('relFriendPhone')?.value || '').trim());
+            if (friendPhone.length < 10) return showToast('شماره موبایل مهمان را وارد یا از لیست انتخاب کنید.', 'warning');
+            const customPriceRaw = document.getElementById('relCustomPrice')?.value;
+            const customPrice = customPriceRaw ? Number(customPriceRaw) : 350000;
+
+            const ok = await askConfirm('ثبت دعوت بیرونی CIP', `صاحب CIP: ${usersDict[ownerPhone] || ownerPhone}\nمهمان: ${friendPhone}\nروزها: ${relSelectedDates.join(' ، ')}`);
+            if (!ok) return;
+
+            const rows = relSelectedDates.map(dt => ({
+                owner_phone: ownerPhone,
+                owner_plan_type: 'cip',
+                source_type: 'cip_external',
+                target_date: dt,
+                target_date_miladi: miladiMap[dt] || shamsiToMiladiApprox(dt),
+                release_type: 'private',
+                target_friend_phone: friendPhone,
+                custom_price: customPrice,
+                status: 'available'
+            }));
+            const { error } = await supabaseClient.from('pan_released_slots').insert(rows);
+            if (error) return showToast('خطا در ثبت دعوت: ' + error.message, 'error');
+        }
+    } else {
+        const releaseType = document.getElementById('relTypeSelect')?.value || 'public';
+        const friendPhone = toEngDigits((document.getElementById('relFriendPhone')?.value || '').trim());
+        const customPriceRaw = document.getElementById('relCustomPrice')?.value;
+        const customPrice = customPriceRaw ? Number(customPriceRaw) : null;
+
+        if (releaseType === 'private' && friendPhone.length < 10) {
+            return showToast('شماره موبایل فرد هدف را وارد یا از لیست انتخاب کنید.', 'warning');
+        }
+
+        const ok = await askConfirm('ثبت آزادسازی VIP', `صاحب VIP: ${usersDict[ownerPhone] || ownerPhone}\nحالت: ${releaseType === 'private' ? `اختصاصی (${friendPhone})` : 'عمومی'}\nروزها: ${relSelectedDates.join(' ، ')}`);
+        if (!ok) return;
+
+        const rows = relSelectedDates.map(dt => ({
+            owner_phone: ownerPhone,
+            owner_plan_type: 'vip',
+            source_type: 'admin_vip_release',
+            target_date: dt,
+            target_date_miladi: miladiMap[dt] || shamsiToMiladiApprox(dt),
+            release_type: releaseType,
+            target_friend_phone: releaseType === 'private' ? friendPhone : null,
+            custom_price: customPrice,
+            status: 'available'
+        }));
+        const { error } = await supabaseClient.from('pan_released_slots').insert(rows);
+        if (error) return showToast('خطا در ثبت آزادسازی: ' + error.message, 'error');
     }
-
-    const miladiMap = {};
-    (relWindow14 || []).forEach(w => {
-        if (w.miladi) miladiMap[w.date] = w.miladi;
-    });
-
-    const ok = await askConfirm(
-        'ثبت میز برای رزرو',
-        `صاحب میز: ${usersDict[ownerPhone] || ownerPhone} (${planType.toUpperCase()})\nحالت: ${releaseType === 'private' ? `اختصاصی (${friendPhone})` : 'عمومی'}\nروزها: ${relSelectedDates.join(' ، ')}`
-    );
-    if (!ok) return;
-
-    const rows = relSelectedDates.map(dt => ({
-        owner_phone: ownerPhone,
-        owner_plan_type: planType,
-        source_type: isCip ? 'admin_cip_release' : 'admin_vip_release',
-        target_date: dt,
-        target_date_miladi: miladiMap[dt] || shamsiToMiladiApprox(dt),
-        release_type: releaseType,
-        target_friend_phone: releaseType === 'private' ? friendPhone : null,
-        custom_price: customPrice,
-        status: 'available'
-    }));
-
-    const { error } = await supabaseClient.from('pan_released_slots').insert(rows);
-    if (error) return showToast('خطا در ثبت آزادسازی: ' + error.message, 'error');
 
     relSelectedDates = [];
     document.getElementById('relCustomPrice').value = '';
-    showToast('✅ میزها با موفقیت برای رزرو ثبت شدند.');
+    showToast('✅ با موفقیت ثبت شد.');
     await loadReleasesAdminPanel();
 }
 
