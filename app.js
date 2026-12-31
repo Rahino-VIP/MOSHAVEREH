@@ -2066,7 +2066,7 @@ async function submitMonthly() {
                     <div style="text-align: right; margin-bottom: 5px; font-size: 12px; font-weight: bold; color: #10b981;">کانال بله راهینو:</div>
                     <div style="background: rgba(16, 185, 129, 0.1); border: 1px dashed #10b981; padding: 12px; border-radius: 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
                         <span style="font-size: 12px; font-weight: bold; color: #10b981; direction: ltr; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">https://ble.ir/join/CghLcw3J4k</span>
-                        <button onclick="copyToClipboard('https://web.bale.ai/ble.ir/join/CghLcw3J4k')" style="background: #10b981; color: white; border: none; padding: 8px 15px; border-radius: 10px; font-size: 11px; font-weight: bold; cursor: pointer; flex-shrink: 0;">کپی لینک</button>
+                        <button onclick="copyToClipboard('https://ble.ir/rahinofamily')" style="background: #10b981; color: white; border: none; padding: 8px 15px; border-radius: 10px; font-size: 11px; font-weight: bold; cursor: pointer; flex-shrink: 0;">کپی لینک</button>
                     </div>
                 </div>
                 <button class="btn-action" style="width: 100%; border-radius: 16px; background: transparent;" onclick="window.location.reload()">بستن و ورود به داشبورد</button>
