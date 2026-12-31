@@ -2398,7 +2398,6 @@ async function loadReleasesAdminPanel() {
     relTransfersHistoryCache = transfers;
     renderReleaseHistorySummary();
 
-    const slotsTbody = document.getElementById('releasedSlotsAdminList');
     const trTbody = document.getElementById('cipTransfersAdminList');
     trTbody.innerHTML = !transfers.length
         ? '<tr><td colspan="6" style="text-align:center;">دعوت ارتقایی ثبت نشده است.</td></tr>'
