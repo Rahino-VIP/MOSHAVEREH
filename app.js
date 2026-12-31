@@ -782,6 +782,7 @@ function handleCipPayFileSelect(event) {
             canvas.width = w; canvas.height = h;
             canvas.getContext('2d').drawImage(img, 0, 0, w, h);
             cipPayReceiptBase64 = canvas.toDataURL('image/jpeg', 0.5).split(',')[1];
+            if (pendingPrivateInvite) privateInviteReceiptBase64 = cipPayReceiptBase64;
             document.getElementById('cipPayUploadText').innerText = '✅ فیش آماده ارسال';
             document.getElementById('btnConfirmCipPay').disabled = false;
         };
@@ -794,6 +795,9 @@ function closeCipUpgradePayModal() {
     pendingCipUpgrade = null;
     cipPayReceiptBase64 = "";
     document.getElementById('cipUpgradePayModal').style.display = 'none';
+    pendingPrivateInvite = null;
+    privateInviteReceiptBase64 = "";
+    document.getElementById('btnConfirmCipPay').onclick = confirmCipUpgradeWithReceipt;
 }
 
 async function respondCipUpgrade(transferId, accept, amount = 0, targetDate = '') {
@@ -868,14 +872,38 @@ async function acceptPrivateInvite(slotId, price, targetDate) {
     if (wBal < 0) payable = price + Math.abs(wBal);
     else if (wBal > 0) payable = Math.max(0, price - wBal);
 
-    if (!confirm(`آیا رزرو تاریخ ${targetDate.replace(/-/g, '/')} با مبلغ قابل پرداخت ${payable.toLocaleString()} تومان را تأیید می‌کنید؟`)) return;
+    if (payable > 0) {
+        pendingPrivateInvite = { slotId, price, payable, targetDate };
+        privateInviteReceiptBase64 = "";
+        document.getElementById('cipPayAmountTxt').innerText = `${payable.toLocaleString()} تومان`;
+        document.getElementById('cipPayUploadText').innerText = 'آپلود تصویر فیش واریزی';
+        document.getElementById('btnConfirmCipPay').disabled = true;
+        document.getElementById('btnConfirmCipPay').onclick = confirmPrivateInviteWithReceipt;
+        document.getElementById('cipUpgradePayModal').style.display = 'flex';
+        return;
+    }
 
+    await finalizePrivateInviteBooking(slotId, price, "");
+}
+
+async function confirmPrivateInviteWithReceipt() {
+    if (!pendingPrivateInvite || !privateInviteReceiptBase64) return;
+    const { slotId, price } = pendingPrivateInvite;
+    const receipt = privateInviteReceiptBase64;
+    pendingPrivateInvite = null;
+    privateInviteReceiptBase64 = "";
+    document.getElementById('btnConfirmCipPay').onclick = confirmCipUpgradeWithReceipt;
+    document.getElementById('cipUpgradePayModal').style.display = 'none';
+    await finalizePrivateInviteBooking(slotId, price, receipt);
+}
+
+async function finalizePrivateInviteBooking(slotId, price, receiptBase64) {
     document.getElementById('mainLoader').style.display = 'flex';
     const { data, error } = await supabaseClient.from('pan_released_slots')
         .update({ status: 'booked', booked_by_phone: currentUser.phone_number, booked_price: price })
         .eq('id', slotId)
         .eq('status', 'available')
-        .select('id');
+        .select('id, target_date');
 
     if (error || !data || data.length === 0) {
         document.getElementById('mainLoader').style.display = 'none';
@@ -883,13 +911,25 @@ async function acceptPrivateInvite(slotId, price, targetDate) {
         return loadMyPrivateInvites();
     }
 
+    const wBal = Number(currentUser.wallet_balance || 0);
     if (wBal !== 0) {
         const newBal = wBal < 0 ? 0 : Math.max(0, wBal - price);
         await supabaseClient.from('users').update({ wallet_balance: newBal }).eq('phone_number', currentUser.phone_number);
+        currentUser.wallet_balance = newBal;
     }
 
+    const gasUrl = "https://script.google.com/macros/s/AKfycbz2CXGMkNTKY8Pn--zI4R2l-we9f6jjaCXxYpljlO5trI4IcFxcO46bYm_ogPOHVAm5/exec";
+    fetch(gasUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        body: JSON.stringify({
+            text: `🎟️ رزرو دعوت اختصاصی\n👤 کاربر: ${currentUser.full_name}\n📅 تاریخ: ${(data[0].target_date || '').replace(/-/g, '/')}\n💰 مبلغ: ${price.toLocaleString()} تومان`,
+            image_base64: receiptBase64 || ""
+        })
+    }).catch(() => {});
+
     document.getElementById('mainLoader').style.display = 'none';
-    showToast(`دعوت‌نامه تاریخ ${targetDate.replace(/-/g, '/')} با موفقیت رزرو شد.`, 'success');
+    showToast('دعوت‌نامه با موفقیت رزرو شد.', 'success');
     await loadMyPrivateInvites();
 }
 
